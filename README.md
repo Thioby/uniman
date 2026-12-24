@@ -1,0 +1,86 @@
+<div align="center">
+
+# ⚡ uniman
+
+**Allegedly the fastest UniFi Teleport client in the world.**
+
+One 3.3 MB binary. One thread. Gigabit WireGuard. No Electron, no telemetry, no account.
+
+![Rust](https://img.shields.io/badge/Rust-2024-orange?logo=rust)
+![macOS](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
+![Linux](https://img.shields.io/badge/Linux-planned-lightgrey?logo=linux&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-planned-lightgrey)
+
+<img src=".github/panel.png" alt="uniman in the macOS menu bar: pairing, choosing networks, connected" width="820">
+
+<sub>The macOS menu bar app. The interface is in Polish for now, and the values shown are sample data.</sub>
+
+</div>
+
+UniFi Teleport gets you home without opening a single port. **uniman** does the same job with a fraction of the weight: paste the invite once, click *Connect*, done. It works behind double CGNAT too.
+
+## Why it is fast
+
+| | |
+|---|---|
+| **1.2 Gbit/s in each direction at once** | encrypted with ChaCha20-Poly1305 on a single thread |
+| **3.3 MB** | the whole client: tunnel, NAT traversal, service and CLI |
+| **9 MB of RAM** | the background service while connected |
+| **0 bypass routes** | sockets are pinned to the physical interface instead |
+
+<sub>Measured on an Apple Silicon MacBook Air. Throughput is a loopback benchmark against a simulated console on the same machine; your real speed depends on your uplink and on whether the console is reached directly or through a relay. Run it yourself: `cargo test --release --test client -- --ignored --nocapture`.</sub>
+
+- **A sans-IO core.** One event loop moves packets between the tunnel and UDP. No async runtime and no locks on the packet path.
+- **Survives real life.** Sleep, wake, and Wi-Fi to hotspot: it tries to recover the path within 4 seconds, then renegotiates while the tunnel interface stays up.
+- **Leaves nothing behind.** Routes and DNS settings belong to the process. Even after `kill -9` the system cleans them up.
+- **Split tunnel, properly.** Send only your home networks through the tunnel, with DNS for the domains you choose.
+
+## Get started
+
+You need macOS 13 or newer, Rust and Xcode.
+
+```sh
+git clone https://github.com/Thioby/uniman.git
+cd uniman
+./app/build.sh
+cp -R target/Uniman.app /Applications/
+open /Applications/Uniman.app
+```
+
+The app walks you through the rest: install the service, paste an invite from UniFi, connect.
+
+> [!TIP]
+> An invite works only once. After pairing, uniman keeps its own session and never needs the link again.
+
+## Prefer a terminal?
+
+```sh
+sudo uniman install                                  # background service, once
+uniman pair https://teleport.ui.link/<UUID>          # pair with your console, once
+
+uniman up                                            # everything through the tunnel
+uniman up --route 192.168.1.0/24 --dns home.arpa     # only your home network
+uniman status
+uniman down
+```
+
+The binary is at `target/release/uniman` after `cargo build --release`. Without the service, `sudo uniman up` keeps the tunnel in the terminal.
+
+## Platforms
+
+| | Tunnel and CLI | App |
+|---|---|---|
+| macOS | ✅ | ✅ menu bar |
+| Linux | planned | planned |
+| Windows | planned | planned |
+
+## Good to know
+
+- Relays offered by the console are supported. uniman does not allocate a relay of its own, so networks that use a different public address for every destination may not connect.
+- With all traffic routed, IPv6 stays outside the tunnel if the console does not assign an IPv6 address.
+
+## Credits
+
+[teleport-client](https://github.com/sinnet3000/teleport-client) showed that an independent client is possible. The tunnel is powered by [boringtun](https://github.com/cloudflare/boringtun).
+
+<sub>uniman is an independent project. It is not affiliated with or endorsed by Ubiquiti Inc. UniFi, Teleport and WiFiman are trademarks of Ubiquiti Inc.</sub>

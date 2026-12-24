@@ -1,0 +1,290 @@
+#[path = "common/console.rs"]
+mod console;
+mod common;
+
+use common::fake_broker;
+use console::{ConsoleState, accept_connection, stun_server};
+use serde_json::{Value, json};
+use std::io;
+use std::os::fd::{AsRawFd, RawFd};
+use std::os::unix::net::UnixDatagram;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use uniman::client::{Host, Plan, Settings, Status, run};
+use uniman::session::Session;
+use uniman::system::Routing;
+use uniman::uplink::Uplink;
+
+struct FakeHost {
+    device: UnixDatagram,
+    plans: Arc<Mutex<Vec<Plan>>>,
+    mtu: Arc<Mutex<usize>>,
+    network_changed: Arc<AtomicBool>,
+}
+
+impl Host for FakeHost {
+    fn uplink(&mut self) -> Uplink {
+        Uplink::default()
+    }
+    fn link_mtu(&mut self) -> usize {
+        1500
+    }
+    fn attach(&mut self, plan: &Plan) -> io::Result<RawFd> {
+        self.plans.lock().unwrap().push(plan.clone());
+        Ok(self.device.as_raw_fd())
+    }
+    fn set_mtu(&mut self, mtu: usize) {
+        *self.mtu.lock().unwrap() = mtu;
+    }
+    fn network_changed(&mut self) -> bool {
+        self.network_changed.swap(false, Ordering::SeqCst)
+    }
+}
+
+struct Scenario {
+    applications: UnixDatagram,
+    console: Arc<ConsoleState>,
+    plans: Arc<Mutex<Vec<Plan>>>,
+    mtu: Arc<Mutex<usize>>,
+    network_changed: Arc<AtomicBool>,
+    status: Arc<Mutex<Status>>,
+    stop: &'static AtomicBool,
+    client: std::thread::JoinHandle<Result<(), String>>,
+}
+
+fn settings(broker_url: &str, routing: Routing) -> Settings {
+    Settings {
+        broker_url: broker_url.into(),
+        client_name: "mac".into(),
+        session: Session { token: "t".into(), secret: "s".into() },
+        routing,
+        dns_domains: vec![],
+    }
+}
+
+fn start(routing: Routing) -> Scenario {
+    start_with(routing, json!({}))
+}
+
+fn start_with(routing: Routing, server_overrides: Value) -> Scenario {
+    let console = Arc::new(ConsoleState::default());
+    let stun = stun_server();
+    let mut answer = Value::Null;
+    let state = console.clone();
+    let broker = fake_broker(Box::new(move |method, _, body| match method {
+        "POST" => {
+            let envelope: Value = serde_json::from_str(body).unwrap();
+            let payload = &envelope["payload"];
+            answer = if payload["request_type"] == "CONNECT" {
+                accept_connection(&payload["client_info"], state.clone(), &server_overrides)
+            } else {
+                json!({"response_type": "ICE_CONFIGURATION", "ice_configuration": [{"urls": [format!("stun:{stun}")]}]})
+            };
+            (200, json!({"teleportRequestId": "r"}).to_string())
+        }
+        "GET" => (200, answer.to_string()),
+        _ => (204, String::new()),
+    }));
+    let (device, applications) = UnixDatagram::pair().unwrap();
+    device.set_nonblocking(true).unwrap();
+    applications.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let (plans, mtu, network_changed): (Arc<Mutex<Vec<Plan>>>, _, _) = Default::default();
+    let status = Arc::new(Mutex::new(Status::default()));
+    let stop: &'static AtomicBool = Box::leak(Box::default());
+    let mut host =
+        FakeHost { device, plans: Arc::clone(&plans), mtu: Arc::clone(&mtu), network_changed: Arc::clone(&network_changed) };
+    let settings = settings(&broker.url, routing);
+    let shared = status.clone();
+    let client = std::thread::spawn(move || run(&settings, &mut host, &shared, stop));
+    Scenario { applications, console, plans, mtu, network_changed, status, stop, client }
+}
+
+fn packet(destination: [u8; 4], marker: u8) -> Vec<u8> {
+    let mut packet = vec![0, 0, 0, 2, 0x45, 0, 0, 24, 0, 0, 0, 0, 64, 1, 0, 0, 192, 168, 2, 2];
+    packet.extend(destination);
+    packet.extend([marker; 4]);
+    packet
+}
+
+impl Scenario {
+    fn round_trips(&self, destination: [u8; 4], marker: u8) -> bool {
+        let sent = packet(destination, marker);
+        self.applications.send(&sent).unwrap();
+        let mut received = [0; 2048];
+        while let Ok(length) = self.applications.recv(&mut received) {
+            if received[length - 4..length] == [marker; 4] {
+                assert_eq!(received[..4], [0, 0, 0, 2]);
+                assert_eq!(received[16..20], destination);
+                return true;
+            }
+        }
+        false
+    }
+
+    fn wait_until(&self, limit: u64, condition: impl Fn(&Self) -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(limit);
+        while !condition(self) {
+            assert!(!self.client.is_finished(), "client exited early");
+            assert!(Instant::now() < deadline, "timed out; status {:?}", self.status.lock().unwrap());
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    fn wait_connected(&self) {
+        self.wait_until(10, |scenario| scenario.status.lock().unwrap().state == "connected");
+    }
+
+    fn finish(self) {
+        self.stop.store(true, Ordering::SeqCst);
+        self.client.join().unwrap().unwrap();
+    }
+}
+
+#[test]
+fn carries_packets_after_full_negotiation() {
+    let scenario = start(Routing::Full);
+    scenario.wait_connected();
+    assert_eq!(scenario.console.answered_nominations.load(Ordering::SeqCst), 5);
+    assert!(scenario.round_trips([8, 8, 8, 8], 0xab));
+    let plan = scenario.plans.lock().unwrap()[0].clone();
+    assert_eq!(plan.ipv4, Some("192.168.2.2".parse().unwrap()));
+    assert_eq!(plan.echo_address, Some(("fd00::2".parse().unwrap(), 120)));
+    assert!(plan.networks.iter().any(|network| network.contains("8.8.8.8".parse().unwrap())));
+    assert!(scenario.status.lock().unwrap().endpoint.is_some());
+    scenario.finish();
+}
+
+#[test]
+fn split_routing_drops_packets_from_unrequested_sources() {
+    let scenario = start(Routing::Split(vec!["192.168.1.0/24".parse().unwrap()]));
+    scenario.wait_connected();
+    assert!(scenario.round_trips([192, 168, 1, 10], 1));
+    assert!(!scenario.round_trips([8, 8, 8, 8], 2));
+    scenario.finish();
+}
+
+#[test]
+fn raises_mtu_when_padded_echo_returns() {
+    let scenario = start(Routing::Full);
+    scenario.wait_until(12, |scenario| *scenario.mtu.lock().unwrap() == 1400);
+    scenario.finish();
+}
+
+#[test]
+fn follows_console_to_a_new_address() {
+    let scenario = start(Routing::Full);
+    scenario.wait_connected();
+    assert!(scenario.round_trips([8, 8, 8, 8], 1));
+    let before = scenario.status.lock().unwrap().endpoint;
+    scenario.console.should_roam.store(true, Ordering::SeqCst);
+    scenario.wait_until(5, |scenario| scenario.status.lock().unwrap().endpoint != before);
+    assert!(scenario.round_trips([8, 8, 8, 8], 2));
+    assert_eq!(scenario.console.connections.load(Ordering::SeqCst), 1);
+    scenario.finish();
+}
+
+#[test]
+fn survives_network_change_without_renegotiating_when_console_answers() {
+    let scenario = start(Routing::Full);
+    scenario.wait_connected();
+    scenario.network_changed.store(true, Ordering::SeqCst);
+    std::thread::sleep(Duration::from_secs(6));
+    assert!(scenario.round_trips([8, 8, 8, 8], 3));
+    assert_eq!(scenario.console.connections.load(Ordering::SeqCst), 1);
+    scenario.finish();
+}
+
+#[test]
+fn renegotiates_after_network_change_when_console_is_unreachable() {
+    let scenario = start(Routing::Full);
+    scenario.wait_connected();
+    scenario.console.is_silent.store(true, Ordering::SeqCst);
+    scenario.network_changed.store(true, Ordering::SeqCst);
+    scenario.wait_until(12, |scenario| scenario.console.connections.load(Ordering::SeqCst) == 2);
+    scenario.console.is_silent.store(false, Ordering::SeqCst);
+    scenario.wait_connected();
+    assert!(scenario.round_trips([8, 8, 8, 8], 4));
+    scenario.finish();
+}
+
+#[test]
+fn renegotiates_quickly_when_first_handshake_gets_no_answer() {
+    let scenario = start(Routing::Full);
+    scenario.console.is_silent.store(true, Ordering::SeqCst);
+    scenario.wait_until(16, |scenario| scenario.console.connections.load(Ordering::SeqCst) == 2);
+    scenario.console.is_silent.store(false, Ordering::SeqCst);
+    scenario.wait_connected();
+    assert!(scenario.round_trips([8, 8, 8, 8], 5));
+    scenario.finish();
+}
+
+#[test]
+fn stops_promptly_while_connected() {
+    let scenario = start(Routing::Full);
+    scenario.wait_connected();
+    let started = Instant::now();
+    scenario.finish();
+    assert!(started.elapsed() < Duration::from_secs(1));
+}
+
+#[test]
+fn echo_uses_the_dedicated_tunnel_address() {
+    let scenario = start_with(Routing::Full, json!({"tunnel_addr": "10.9.0.2", "udp_echo_addr": "10.9.0.1"}));
+    scenario.wait_until(12, |scenario| *scenario.mtu.lock().unwrap() == 1360);
+    assert_eq!(*scenario.console.echo_client.lock().unwrap(), Some([10, 9, 0, 2]));
+    scenario.finish();
+}
+
+#[test]
+fn still_asks_for_connection_without_stun_server() {
+    let connect = Arc::new(Mutex::new(Value::Null));
+    let seen = connect.clone();
+    let broker = fake_broker(Box::new(move |method, _, body| match method {
+        "POST" => {
+            let envelope: Value = serde_json::from_str(body).unwrap();
+            if envelope["payload"]["request_type"] == "CONNECT" {
+                *seen.lock().unwrap() = envelope["payload"].clone();
+                return (403, String::new());
+            }
+            (200, json!({"teleportRequestId": "r"}).to_string())
+        }
+        "GET" => (200, json!({"response_type": "ICE_CONFIGURATION", "ice_configuration": []}).to_string()),
+        _ => (204, String::new()),
+    }));
+    let (device, _applications) = UnixDatagram::pair().unwrap();
+    let mut host =
+        FakeHost { device, plans: Arc::default(), mtu: Arc::default(), network_changed: Arc::default() };
+    let settings = settings(&broker.url, Routing::Full);
+    let stop: &'static AtomicBool = Box::leak(Box::default());
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(5));
+        stop.store(true, Ordering::SeqCst);
+    });
+    assert!(run(&settings, &mut host, &Mutex::default(), stop).is_err());
+    let candidates = connect.lock().unwrap()["client_info"]["peer_desc"]["candidates"].clone();
+    assert!(candidates.as_array().unwrap().iter().all(|candidate| candidate["type"] == "iface"));
+}
+
+#[test]
+#[ignore = "benchmark, run in release mode"]
+fn measures_encryption_throughput() {
+    let scenario = start(Routing::Full);
+    scenario.wait_connected();
+    socket2::SockRef::from(&scenario.applications).set_send_buffer_size(1 << 20).unwrap();
+    let mut frame = packet([8, 8, 8, 8], 9);
+    frame.resize(4 + 1420, 9);
+    frame[6..8].copy_from_slice(&1420u16.to_be_bytes());
+    scenario.applications.set_nonblocking(true).unwrap();
+    let mut received = [0; 2048];
+    let (started, mut sent, mut returned) = (Instant::now(), 0u64, 0u64);
+    while started.elapsed() < Duration::from_secs(5) {
+        sent += scenario.applications.send(&frame).unwrap_or(0) as u64;
+        while let Ok(length) = scenario.applications.recv(&mut received) {
+            returned += length as u64;
+        }
+    }
+    let gigabits = |bytes: u64| bytes as f64 * 8.0 / 5e9;
+    println!("sent {:.2} Gbit/s, returned {:.2} Gbit/s", gigabits(sent), gigabits(returned));
+    scenario.finish();
+}

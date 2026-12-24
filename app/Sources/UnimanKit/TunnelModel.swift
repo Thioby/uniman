@@ -1,0 +1,98 @@
+import Foundation
+
+@MainActor
+public final class TunnelModel: ObservableObject {
+    enum Service: Equatable {
+        case unknown, missing, forbidden, outdated, ready
+    }
+
+    @Published var service = Service.unknown
+    @Published var status: TunnelStatus?
+    @Published var isPaired: Bool
+    @Published var isBusy = false
+    @Published var problem: String?
+
+    private let daemon: Daemon
+    private let tool: CommandLineTool
+    private let sessionFile: URL
+    private let version: String
+
+    public init(socketPath: String, executable: URL, sessionFile: URL, version: String) {
+        daemon = Daemon(socketPath: socketPath)
+        tool = CommandLineTool(executable: executable)
+        self.sessionFile = sessionFile
+        self.version = version
+        isPaired = FileManager.default.fileExists(atPath: sessionFile.path)
+    }
+
+    public var symbol: String {
+        switch status?.state {
+        case .connected: "lock.shield.fill"
+        case .failed: "exclamationmark.shield"
+        case .none, .stopped: "shield"
+        default: "shield.lefthalf.filled"
+        }
+    }
+
+    public func watch() async {
+        while !Task.isCancelled {
+            await refresh()
+            try? await Task.sleep(for: .seconds(status?.state.isActive == true ? 1 : 3))
+        }
+    }
+
+    func refresh() async {
+        let daemon = daemon
+        do {
+            let latest = try await Task.detached { try daemon.status() }.value
+            if latest != status { status = latest }
+            update(service: latest.version == version ? .ready : .outdated)
+        } catch {
+            if status != nil { status = nil }
+            update(service: error as? DaemonError == .forbidden ? .forbidden : .missing)
+        }
+    }
+
+    private func update(service latest: Service) {
+        if latest != service { service = latest }
+    }
+
+    func pair(with invite: String) {
+        perform { [tool] in try await tool.run(["pair", invite]) }
+    }
+
+    func forgetPairing() {
+        try? FileManager.default.removeItem(at: sessionFile)
+        isPaired = false
+    }
+
+    func connect(_ preferences: ConnectionPreferences) {
+        perform { [tool] in try await tool.run(preferences.arguments) }
+    }
+
+    func disconnect() {
+        perform { [daemon] in try await Task.detached { try daemon.disconnect() }.value }
+    }
+
+    func installService() {
+        perform { [tool] in
+            try await tool.runAsAdministrator("install")
+            try await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    private func perform(_ action: @escaping () async throws -> Void) {
+        isBusy = true
+        problem = nil
+        Task {
+            do {
+                try await action()
+            } catch {
+                problem = error.localizedDescription
+            }
+            isPaired = FileManager.default.fileExists(atPath: sessionFile.path)
+            await refresh()
+            isBusy = false
+        }
+    }
+}

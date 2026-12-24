@@ -1,0 +1,76 @@
+use std::net::IpAddr;
+use uniman::system::{Cidr, Routing, interface_commands, physical_default_interface, route_commands};
+
+fn cidr(text: &str) -> Cidr {
+    text.parse().unwrap()
+}
+
+#[test]
+fn parses_and_masks_cidr() {
+    assert_eq!(cidr("192.168.1.77/24").to_string(), "192.168.1.0/24");
+    assert_eq!(cidr("10.0.0.1").to_string(), "10.0.0.1/32");
+    assert_eq!(cidr("fd00::1/64").to_string(), "fd00::/64");
+    assert!("192.168.1.0/33".parse::<Cidr>().is_err());
+    assert!("abc/8".parse::<Cidr>().is_err());
+}
+
+#[test]
+fn cidr_contains_only_its_own_family_and_range() {
+    let range = cidr("192.168.1.0/24");
+    assert!(range.contains("192.168.1.255".parse().unwrap()));
+    assert!(!range.contains("192.168.2.1".parse().unwrap()));
+    assert!(!range.contains("::1".parse().unwrap()));
+    assert!(cidr("0.0.0.0/0").contains("8.8.8.8".parse().unwrap()));
+}
+
+#[test]
+fn split_routing_only_covers_requested_networks_and_services() {
+    let services: Vec<IpAddr> = vec!["192.168.2.1".parse().unwrap()];
+    let routing = Routing::Split(vec![cidr("192.168.1.0/24")]);
+    assert_eq!(
+        route_commands("utun9", &routing.networks(&services, false)),
+        ["-n add -inet -net 192.168.1.0/24 -interface utun9", "-n add -inet -net 192.168.2.1/32 -interface utun9"]
+    );
+    assert!(!routing.allows("8.8.8.8".parse().unwrap(), &services));
+    assert!(routing.allows("192.168.2.1".parse().unwrap(), &services));
+}
+
+#[test]
+fn full_routing_covers_everything_without_looking_like_a_default_route() {
+    let networks = Routing::Full.networks(&[], true);
+    for address in ["1.1.1.1", "203.0.113.5", "100.64.0.1", "192.168.1.1", "223.255.255.1", "2606:4700::1", "fd00::1"] {
+        let address: IpAddr = address.parse().unwrap();
+        assert_eq!(networks.iter().filter(|network| network.contains(address)).count(), 1, "{address}");
+    }
+    for network in &networks {
+        assert!(!network.contains("0.0.0.0".parse().unwrap()), "{network}");
+        assert!(!network.contains("::".parse().unwrap()), "{network}");
+    }
+    assert!(!Routing::Full.networks(&[], false).iter().any(|network| network.contains("2606:4700::1".parse().unwrap())));
+}
+
+#[test]
+fn configures_both_address_families() {
+    assert_eq!(
+        interface_commands("utun9", Some("192.168.2.2".parse().unwrap()), Some(("fd00::2".parse().unwrap(), 0)), 1280),
+        [
+            "utun9 mtu 1280 up",
+            "utun9 inet 192.168.2.2 192.168.2.2 netmask 255.255.255.255",
+            "utun9 inet6 fd00::2 prefixlen 120 alias"
+        ]
+    );
+}
+
+#[test]
+fn adds_second_ipv4_address_as_alias() {
+    let commands =
+        interface_commands("utun9", Some("192.168.2.2".parse().unwrap()), Some(("10.9.0.2".parse().unwrap(), 24)), 1280);
+    assert_eq!(commands[2], "utun9 inet 10.9.0.2 10.9.0.2 netmask 255.255.255.255 alias");
+}
+
+#[test]
+fn finds_physical_default_interface_behind_tunnels() {
+    let table = "Routing tables\n\nInternet:\nDestination        Gateway            Flags               Netif Expire\n0/1                utun9              USc                 utun9       \ndefault            link#30            UCSg                utun4       \ndefault            10.0.0.1           UGScg                 en0       \n127                127.0.0.1          UCS                   lo0       \n";
+    assert_eq!(physical_default_interface(table).as_deref(), Some("en0"));
+    assert_eq!(physical_default_interface("default link#30 UCSg utun4\n"), None);
+}

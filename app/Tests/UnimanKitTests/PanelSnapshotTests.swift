@@ -1,0 +1,48 @@
+import SwiftUI
+import XCTest
+@testable import UnimanKit
+
+@MainActor
+final class PanelSnapshotTests: XCTestCase {
+    func testRendersEveryState() throws {
+        let folder = ProcessInfo.processInfo.environment["UNIMAN_SNAPSHOTS"].map { URL(fileURLWithPath: $0) }
+        for (name, prepare) in states {
+            let model = TunnelModel(
+                socketPath: "/dev/null", executable: URL(fileURLWithPath: "/usr/bin/false"),
+                sessionFile: URL(fileURLWithPath: "/dev/null/missing"), version: "0.1.0")
+            prepare(model)
+            let view = NSHostingView(rootView: PanelView(model: model).background(Color(nsColor: .windowBackgroundColor)))
+            view.frame.size = view.fittingSize
+            let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = view
+            view.layoutSubtreeIfNeeded()
+            let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: image)
+            XCTAssertGreaterThan(view.fittingSize.height, 90, name)
+            if let folder {
+                try image.representation(using: .png, properties: [:])?
+                    .write(to: folder.appendingPathComponent("\(name).png"))
+            }
+        }
+    }
+
+    private var states: [(String, (TunnelModel) -> Void)] {
+        [
+            ("1-missing", { $0.service = .missing }),
+            ("2-pairing", { $0.service = .ready; $0.status = self.status(.stopped) }),
+            ("3-ready", { $0.service = .ready; $0.isPaired = true; $0.status = self.status(.stopped) }),
+            ("4-connected", { $0.service = .ready; $0.isPaired = true; $0.status = self.status(.connected) }),
+            ("5-failed", {
+                $0.service = .ready
+                $0.isPaired = true
+                $0.status = self.status(.failed, "access refused: TELEPORT_CLIENT_NOT_FOUND; pair again or check the console")
+            }),
+        ]
+    }
+
+    private func status(_ state: TunnelState, _ error: String? = nil) -> TunnelStatus {
+        TunnelStatus(
+            version: "0.1.0", state: state, endpoint: "203.0.113.55:41209", address: "192.168.2.2", mtu: 1420,
+            receivedBytes: 1_234_567_890, sentBytes: 45_678_901, lastError: error)
+    }
+}
