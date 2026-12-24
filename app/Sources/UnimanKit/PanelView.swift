@@ -78,6 +78,7 @@ public struct PanelView: View {
     @ViewBuilder private var connection: some View {
         if isActive {
             details
+            traffic
             primaryButton("Rozłącz") { model.disconnect() }
         } else {
             Picker("Ruch", selection: $routesEverything) {
@@ -91,6 +92,7 @@ public struct PanelView: View {
                 field("Domeny DNS (opcjonalnie)", "home.arpa", $domains)
             }
             primaryButton("Połącz") { model.connect(preferences) }.disabled(!preferences.isComplete)
+            traffic
         }
     }
 
@@ -106,11 +108,16 @@ public struct PanelView: View {
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
                 row("Adres", status.address ?? "–")
                 row("Konsola", status.endpoint ?? "–")
-                row("Pobrano", size(status.receivedBytes))
-                row("Wysłano", size(status.sentBytes))
                 row("MTU", String(status.mtu))
             }
             .font(.callout)
+        }
+    }
+
+    @ViewBuilder private var traffic: some View {
+        if let traffic = model.traffic, traffic.month != Amount(received: 0, sent: 0) {
+            let session = model.status.map { Amount(received: $0.receivedBytes, sent: $0.sentBytes) }
+            TrafficView(traffic: traffic, session: isActive ? session : nil)
         }
     }
 
@@ -179,9 +186,5 @@ public struct PanelView: View {
         case .stopped: "Rozłączono"
         case .none: "Usługa nie działa"
         }
-    }
-
-    private func size(_ bytes: UInt64) -> String {
-        Int64(clamping: bytes).formatted(.byteCount(style: .binary))
     }
 }

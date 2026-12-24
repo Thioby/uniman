@@ -23,6 +23,34 @@ final class TunnelStatusTests: XCTestCase {
     }
 }
 
+final class TrafficTests: XCTestCase {
+    private let json = """
+        {"today":{"received":2000,"sent":20},"month":{"received":5000000000,"sent":30},
+         "seconds_per_sample":10,"received":[0,1250000,2500000],"sent":[0,0,125000]}
+        """
+
+    func testDecodesTotals() throws {
+        let traffic = try Traffic.decode(Data(json.utf8))
+        XCTAssertEqual(traffic.today, Amount(received: 2000, sent: 20))
+        XCTAssertEqual(traffic.month.received, 5_000_000_000)
+    }
+
+    func testTurnsSamplesIntoSpeedsEndingNow() throws {
+        let speeds = try Traffic.decode(Data(json.utf8)).speeds
+        XCTAssertEqual(speeds.map(\.secondsAgo), [20, 10, 0])
+        XCTAssertEqual(speeds.map(\.download), [0, 1_000_000, 2_000_000])
+        XCTAssertEqual(speeds.map(\.upload), [0, 0, 100_000])
+    }
+
+    func testSpeedsUseReadableUnits() {
+        XCTAssertEqual(readableSpeed(0), "0 kb/s")
+        XCTAssertEqual(readableSpeed(850_000), "850 kb/s")
+        XCTAssertEqual(readableSpeed(12_300_000), "12,3 Mb/s")
+        XCTAssertEqual(readableSpeed(340_000_000), "340 Mb/s")
+        XCTAssertEqual(readableSpeed(1_200_000_000), "1,2 Gb/s")
+    }
+}
+
 final class ConnectionPreferencesTests: XCTestCase {
     func testFullTunnelIgnoresNetworks() {
         let preferences = ConnectionPreferences(routesEverything: true, networks: "10.0.0.0/8", domains: "lan")
@@ -70,6 +98,9 @@ final class DaemonTests: XCTestCase {
         }
         let daemon = Daemon(socketPath: socket)
         XCTAssertEqual(try daemon.status().state, .stopped)
+        let traffic = try daemon.traffic()
+        XCTAssertEqual(traffic.speeds.count, 360)
+        XCTAssertEqual(traffic.today, Amount(received: 0, sent: 0))
         XCTAssertNoThrow(try daemon.disconnect())
     }
 }

@@ -1,7 +1,9 @@
 use crate::client::Status;
+use crate::log::log;
 use crate::platform::admin_group;
 use crate::session::Session;
 use crate::system::Cidr;
+use crate::traffic::{self, Amount, Moment, Traffic};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -16,6 +18,8 @@ use std::{fs, thread};
 const PATIENCE: Duration = Duration::from_millis(500);
 const LONGEST_REQUEST: u64 = 1 << 16;
 const IDLE_CHECK: Duration = Duration::from_secs(1);
+const TRAFFIC_CHECK: Duration = Duration::from_secs(1);
+const CHECKS_PER_SAVE: usize = 60;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Connection {
@@ -28,6 +32,7 @@ pub struct Connection {
 #[serde(tag = "command", rename_all = "lowercase")]
 pub enum Request {
     Status,
+    Traffic,
     Down,
     Up(Connection),
 }
@@ -38,6 +43,8 @@ pub struct Switch {
     wanted: Mutex<Option<Connection>>,
     changed: Condvar,
     is_daemon: bool,
+    traffic: Mutex<Traffic>,
+    traffic_file: Mutex<Option<PathBuf>>,
 }
 
 impl Switch {
@@ -51,11 +58,59 @@ impl Switch {
 
     fn new(stop: &'static AtomicBool, is_daemon: bool) -> Self {
         let status = Mutex::new(Status::idle("stopped", None));
-        Self { status, stop, wanted: Mutex::default(), changed: Condvar::new(), is_daemon }
+        Self {
+            status,
+            stop,
+            wanted: Mutex::default(),
+            changed: Condvar::new(),
+            is_daemon,
+            traffic: Mutex::default(),
+            traffic_file: Mutex::default(),
+        }
     }
 
     pub fn reset(&self, state: &'static str, last_error: Option<String>) {
-        *lock(&self.status) = Status::idle(state, last_error);
+        let mut status = lock(&self.status);
+        let mut traffic = lock(&self.traffic);
+        traffic.observe(session_total(&status), &Moment::now());
+        traffic.end_session();
+        *status = Status::idle(state, last_error);
+    }
+
+    pub fn keep_traffic_in(&self, file: PathBuf) {
+        match traffic::load(&file) {
+            Ok(days) => *lock(&self.traffic) = Traffic::with_days(days),
+            Err(error) => log!("cannot read {}: {error}", file.display()),
+        }
+        *lock(&self.traffic_file) = Some(file);
+    }
+
+    pub fn save_traffic(&self) {
+        let file = lock(&self.traffic_file);
+        let Some(path) = &*file else { return };
+        let unsaved = self.observed_traffic(&Moment::now()).unsaved_days();
+        if let Some(days) = unsaved
+            && let Err(error) = traffic::save(path, &days)
+        {
+            log!("cannot save {}: {error}", path.display());
+        }
+    }
+
+    pub fn watch_traffic(&self) {
+        loop {
+            for _ in 0..CHECKS_PER_SAVE {
+                thread::sleep(TRAFFIC_CHECK);
+                drop(self.observed_traffic(&Moment::now()));
+            }
+            self.save_traffic();
+        }
+    }
+
+    fn observed_traffic(&self, now: &Moment) -> MutexGuard<'_, Traffic> {
+        let status = lock(&self.status);
+        let mut traffic = lock(&self.traffic);
+        traffic.observe(session_total(&status), now);
+        traffic
     }
 
     pub fn next_connection(&self, terminated: &AtomicBool) -> Option<Connection> {
@@ -75,6 +130,11 @@ impl Switch {
     fn handle(&self, request: Request) -> Result<Value, String> {
         match request {
             Request::Status => serde_json::to_value(&*lock(&self.status)).map_err(|error| error.to_string()),
+            Request::Traffic => {
+                let now = Moment::now();
+                let report = self.observed_traffic(&now).report(&now);
+                serde_json::to_value(report).map_err(|error| error.to_string())
+            }
             Request::Up(_) if !self.is_daemon => Err("uniman is already running in a terminal".into()),
             Request::Up(connection) => {
                 self.replace_wanted(Some(connection), "negotiating");
@@ -96,6 +156,10 @@ impl Switch {
         }
         self.changed.notify_all();
     }
+}
+
+fn session_total(status: &Status) -> Amount {
+    Amount { received: status.received_bytes, sent: status.sent_bytes }
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

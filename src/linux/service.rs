@@ -5,6 +5,7 @@ use std::{fs, io};
 const PROGRAM: &str = "/usr/local/bin/uniman";
 const UNIT: &str = "/etc/systemd/system/uniman.service";
 const UNIT_CONTENT: &str = include_str!("../../deploy/uniman.service");
+pub const TRAFFIC_FILE: Option<&str> = None;
 
 pub fn install() -> io::Result<()> {
     replace_file(Path::new(PROGRAM), &fs::read(std::env::current_exe()?)?, 0o755)?;

@@ -6,6 +6,8 @@ const LABEL: &str = "com.uniman.daemon";
 const PROGRAM: &str = "/Library/PrivilegedHelperTools/com.uniman.daemon";
 const PLIST: &str = "/Library/LaunchDaemons/com.uniman.daemon.plist";
 const PLIST_CONTENT: &str = include_str!("../../deploy/com.uniman.daemon.plist");
+pub const TRAFFIC_FILE: Option<&str> = Some(TRAFFIC);
+const TRAFFIC: &str = "/var/db/uniman-traffic.json";
 const LAUNCHCTL: &str = "/bin/launchctl";
 
 pub fn install() -> io::Result<()> {
@@ -17,7 +19,7 @@ pub fn install() -> io::Result<()> {
 
 pub fn uninstall() -> io::Result<()> {
     unload();
-    remove_files(&[PLIST, PROGRAM])
+    remove_files(&[PLIST, PROGRAM, TRAFFIC])
 }
 
 fn unload() {

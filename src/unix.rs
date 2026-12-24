@@ -105,6 +105,14 @@ pub fn clock(id: libc::clockid_t) -> Duration {
     Duration::new(time.tv_sec as u64, time.tv_nsec as u32)
 }
 
+pub fn local_time() -> libc::tm {
+    unsafe {
+        let mut time = zeroed();
+        libc::localtime_r(&libc::time(std::ptr::null_mut()), &mut time);
+        time
+    }
+}
+
 pub fn replace_file(path: &std::path::Path, content: &[u8], mode: u32) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     if let Some(directory) = path.parent() {

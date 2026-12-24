@@ -14,6 +14,7 @@ final class PanelSnapshotTests: XCTestCase {
             let view = NSHostingView(rootView: PanelView(model: model).background(Color(nsColor: .windowBackgroundColor)))
             view.frame.size = view.fittingSize
             let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: name.hasSuffix("dark") ? .darkAqua : .aqua)
             window.contentView = view
             view.layoutSubtreeIfNeeded()
             let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
@@ -31,13 +32,37 @@ final class PanelSnapshotTests: XCTestCase {
             ("1-missing", { $0.service = .missing }),
             ("2-pairing", { $0.service = .ready; $0.status = self.status(.stopped) }),
             ("3-ready", { $0.service = .ready; $0.isPaired = true; $0.status = self.status(.stopped) }),
-            ("4-connected", { $0.service = .ready; $0.isPaired = true; $0.status = self.status(.connected) }),
+            ("4-connected", { $0.service = .ready; $0.isPaired = true; $0.status = self.status(.connected); $0.traffic = self.traffic }),
+            ("6-connected-dark", {
+                $0.service = .ready
+                $0.isPaired = true
+                $0.status = self.status(.connected)
+                $0.traffic = self.traffic
+            }),
+            ("7-ready-with-history", {
+                $0.service = .ready
+                $0.isPaired = true
+                $0.status = self.status(.stopped)
+                $0.traffic = self.traffic
+            }),
             ("5-failed", {
                 $0.service = .ready
                 $0.isPaired = true
                 $0.status = self.status(.failed, "access refused: TELEPORT_CLIENT_NOT_FOUND; pair again or check the console")
             }),
         ]
+    }
+
+    private var traffic: Traffic {
+        let received = (0..<360).map { sample -> UInt64 in
+            let wave = 1 + sin(Double(sample) / 9) * 0.3 + sin(Double(sample) * 1.7) * 0.15
+            let isDownloading = (60..<130).contains(sample) || (210..<340).contains(sample)
+            return UInt64((isDownloading ? 52_000_000 : 1_500_000) * wave)
+        }
+        return Traffic(
+            today: Amount(received: 3_934_567_890, sent: 145_678_901),
+            month: Amount(received: 87_934_567_890, sent: 6_145_678_901),
+            secondsPerSample: 10, received: received, sent: received.map { $0 / 9 + 400_000 })
     }
 
     private func status(_ state: TunnelState, _ error: String? = nil) -> TunnelStatus {

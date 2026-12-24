@@ -33,6 +33,7 @@ UniFi Teleport gets you home without opening a single port. **uniman** does the 
 - **A sans-IO core.** One event loop moves packets between the tunnel and UDP. No async runtime and no locks on the packet path.
 - **Survives real life.** Sleep, wake, and Wi-Fi to hotspot: it tries to recover the path within 4 seconds, then renegotiates while the tunnel interface stays up.
 - **Leaves nothing behind.** Routes and DNS settings belong to the process. Even after `kill -9` the system cleans them up.
+- **Shows where your data went.** A speed graph of the last hour, and totals for the session, the day and the month (macOS for now). The daily totals stay on your Mac.
 - **Split tunnel, properly.** Send only your home networks through the tunnel, with DNS for the domains you choose.
 
 ## Get started

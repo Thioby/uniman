@@ -1,8 +1,8 @@
+use crate::unix::local_time;
 use std::fmt::Arguments;
 
 pub fn write(message: Arguments) {
-    let mut time: libc::tm = unsafe { std::mem::zeroed() };
-    unsafe { libc::localtime_r(&libc::time(std::ptr::null_mut()), &mut time) };
+    let time = local_time();
     eprintln!(
         "{:04}-{:02}-{:02} {:02}:{:02}:{:02} uniman: {message}",
         time.tm_year + 1900,

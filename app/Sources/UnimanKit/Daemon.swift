@@ -18,6 +18,10 @@ public struct Daemon: Sendable {
         try TunnelStatus.decode(send("status"))
     }
 
+    public func traffic() throws -> Traffic {
+        try Traffic.decode(send("traffic"))
+    }
+
     public func disconnect() throws {
         _ = try send("down")
     }

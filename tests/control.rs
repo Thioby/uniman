@@ -143,3 +143,29 @@ fn daemon_reports_failure_and_can_connect_again() {
     wait_for_state(&path, "stopped");
     terminated.store(true, Ordering::SeqCst);
 }
+
+#[test]
+fn traffic_of_a_finished_session_is_kept_and_saved() {
+    let path = socket_path("traffic");
+    let file = std::env::temp_dir().join(format!("uniman-control-traffic-{}.json", std::process::id()));
+    let switch = Arc::new(Switch::daemon(flag()));
+    switch.keep_traffic_in(file.clone());
+    let _server = serve(&path, switch.clone()).unwrap();
+    for _ in 0..2 {
+        {
+            let mut status = switch.status.lock().unwrap();
+            status.received_bytes = 700;
+            status.sent_bytes = 70;
+        }
+        switch.reset("stopped", None);
+    }
+    let traffic = request(&path, &Request::Traffic).unwrap();
+    assert_eq!((traffic["month"]["received"].as_u64(), traffic["month"]["sent"].as_u64()), (Some(1400), Some(140)));
+    switch.save_traffic();
+    let restarted = Switch::daemon(flag());
+    restarted.keep_traffic_in(file.clone());
+    restarted.status.lock().unwrap().received_bytes = 1;
+    restarted.save_traffic();
+    assert!(std::fs::read_to_string(&file).unwrap().contains("1401"));
+    std::fs::remove_file(file).unwrap();
+}

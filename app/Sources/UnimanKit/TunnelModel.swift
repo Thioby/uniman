@@ -8,6 +8,7 @@ public final class TunnelModel: ObservableObject {
 
     @Published var service = Service.unknown
     @Published var status: TunnelStatus?
+    @Published var traffic: Traffic?
     @Published var isPaired: Bool
     @Published var isBusy = false
     @Published var problem: String?
@@ -47,8 +48,11 @@ public final class TunnelModel: ObservableObject {
             let latest = try await Task.detached { try daemon.status() }.value
             if latest != status { status = latest }
             update(service: latest.version == version ? .ready : .outdated)
+            let latestTraffic = await Task.detached { try? daemon.traffic() }.value
+            if latestTraffic != traffic { traffic = latestTraffic }
         } catch {
             if status != nil { status = nil }
+            if traffic != nil { traffic = nil }
             update(service: error as? DaemonError == .forbidden ? .forbidden : .missing)
         }
     }

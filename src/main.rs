@@ -86,14 +86,27 @@ fn up(options: UpOptions) -> Result<(), String> {
     }
     let switch = Arc::new(Switch::foreground(&STOP));
     let _server = control::serve(&socket(), switch.clone()).map_err(|error| error.to_string())?;
-    connect(connection, &switch)
+    record_traffic(&switch);
+    let outcome = connect(connection, &switch);
+    switch.save_traffic();
+    outcome
 }
 
 fn daemon() -> Result<(), String> {
     let switch = Arc::new(Switch::daemon(&STOP));
     let _server = control::serve(&socket(), switch.clone()).map_err(|error| error.to_string())?;
+    record_traffic(&switch);
     keep_connecting(&switch, &TERMINATED, |connection| connect(connection.clone(), &switch));
+    switch.save_traffic();
     Ok(())
+}
+
+fn record_traffic(switch: &Arc<Switch>) {
+    if let Some(file) = service::TRAFFIC_FILE.filter(|_| is_root()) {
+        switch.keep_traffic_in(file.into());
+    }
+    let switch = switch.clone();
+    std::thread::spawn(move || switch.watch_traffic());
 }
 
 fn connect(connection: Connection, switch: &Switch) -> Result<(), String> {

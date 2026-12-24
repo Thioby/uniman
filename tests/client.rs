@@ -201,12 +201,18 @@ fn survives_network_change_without_renegotiating_when_console_answers() {
 fn renegotiates_after_network_change_when_console_is_unreachable() {
     let scenario = start(Routing::Full);
     scenario.wait_connected();
+    for _ in 0..100 {
+        assert!(scenario.round_trips([8, 8, 8, 8], 4));
+    }
+    let received = |scenario: &Scenario| scenario.status.lock().unwrap().received_bytes;
+    scenario.wait_until(2, |scenario| received(scenario) >= 2400);
     scenario.console.is_silent.store(true, Ordering::SeqCst);
     scenario.network_changed.store(true, Ordering::SeqCst);
     scenario.wait_until(12, |scenario| scenario.console.connections.load(Ordering::SeqCst) == 2);
     scenario.console.is_silent.store(false, Ordering::SeqCst);
     scenario.wait_connected();
     assert!(scenario.round_trips([8, 8, 8, 8], 4));
+    assert!(received(&scenario) >= 2400);
     scenario.finish();
 }
 

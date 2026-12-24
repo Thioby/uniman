@@ -46,6 +46,7 @@ struct Dataplane<'a> {
     device: Option<RawFd>,
     echo: Option<Echo>,
     applied_mtu: usize,
+    reported_bytes: (u64, u64),
     search: Option<Search>,
     last_authentic: u64,
     routing: &'a Routing,
@@ -79,6 +80,7 @@ pub fn carry(
         device: None,
         echo: None,
         applied_mtu: SAFE_MTU,
+        reported_bytes: (0, 0),
         search: Some(Search { deadline: HANDSHAKE_LIMIT_MS, next_handshake: 0 }),
         last_authentic: 0,
         routing,
@@ -120,6 +122,7 @@ pub fn carry(
             next_tick = 0;
         }
     }
+    plane.report(status, plan);
     Exit::Stopped
 }
 
@@ -293,14 +296,16 @@ impl Dataplane<'_> {
         }
     }
 
-    fn report(&self, status: &Mutex<Status>, plan: &Plan) {
+    fn report(&mut self, status: &Mutex<Status>, plan: &Plan) {
         let (_, sent, received, _, _) = self.tunnel.stats();
+        let (sent, received) = (sent as u64, received as u64);
+        let (reported_sent, reported_received) = std::mem::replace(&mut self.reported_bytes, (sent, received));
         let mut status = status.lock().unwrap_or_else(PoisonError::into_inner);
         status.endpoint = Some(self.endpoint);
         status.address = plan.ipv4;
         status.mtu = self.applied_mtu;
-        status.sent_bytes = sent as u64;
-        status.received_bytes = received as u64;
+        status.sent_bytes += sent - reported_sent;
+        status.received_bytes += received - reported_received;
         if self.device.is_some() {
             status.state = if self.search.is_some() { "recovering" } else { "connected" };
             status.last_error = None;
