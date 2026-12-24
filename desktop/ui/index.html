@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Uniman</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<main id="panel">
+  <header>
+    <svg id="shield" viewBox="0 0 24 24" aria-hidden="true">
+      <path class="outline" d="M12 1.8 20.5 5v6.2c0 5.2-3.5 9.2-8.5 11-5-1.8-8.5-5.8-8.5-11V5z"/>
+      <path class="half" d="M12 1.8v20.4c-5-1.8-8.5-5.8-8.5-11V5z"/>
+      <g class="lock"><rect x="8" y="10.6" width="8" height="6.2" rx="1.2"/><path d="M9.7 10.6V8.9a2.3 2.3 0 0 1 4.6 0v1.7"/></g>
+      <g class="bang"><rect x="11.1" y="6.5" width="1.8" height="7" rx=".9"/><circle cx="12" cy="16.3" r="1.2"/></g>
+    </svg>
+    <div><h1>Uniman</h1><p id="title" role="status"></p></div>
+    <span id="spinner" hidden></span>
+  </header>
+
+  <section id="install" hidden>
+    <p id="install-text"></p>
+    <button class="primary" id="install-button"></button>
+  </section>
+
+  <section id="forbidden" hidden>
+    <p>To konto nie jest administratorem, więc nie może sterować tunelem.</p>
+  </section>
+
+  <form id="pairing" hidden>
+    <label for="invite">Wklej link z zaproszeniem z UniFi. Działa tylko raz.</label>
+    <input id="invite" placeholder="https://teleport.ui.link/…" autocomplete="off" spellcheck="false">
+    <button class="primary">Sparuj</button>
+  </form>
+
+  <form id="choice" hidden>
+    <div class="segments" role="radiogroup" aria-label="Ruch">
+      <label><input type="radio" name="traffic" value="selected"><span>Wybrane sieci</span></label>
+      <label><input type="radio" name="traffic" value="everything"><span>Cały ruch</span></label>
+    </div>
+    <div id="selection">
+      <label class="caption" for="networks">Sieci</label>
+      <input id="networks" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false">
+      <label class="caption" for="domains">Domeny DNS (opcjonalnie)</label>
+      <input id="domains" placeholder="home.arpa" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="primary">Połącz</button>
+  </form>
+
+  <section id="connection" hidden>
+    <dl id="details">
+      <dt>Adres</dt><dd id="address"></dd>
+      <dt>Konsola</dt><dd id="endpoint"></dd>
+      <dt>Pobrano</dt><dd id="received"></dd>
+      <dt>Wysłano</dt><dd id="sent"></dd>
+      <dt>MTU</dt><dd id="mtu"></dd>
+    </dl>
+    <button class="primary" id="disconnect">Rozłącz</button>
+  </section>
+
+  <p id="problem" role="alert" hidden></p>
+
+  <footer>
+    <button class="link" id="forget">Zapomnij parowanie</button>
+    <button class="link danger" id="confirm-forget">Usuń, będzie potrzebne nowe zaproszenie</button>
+    <button class="link" id="cancel-forget">Anuluj</button>
+    <button class="link" id="quit">Zakończ</button>
+  </footer>
+</main>
+</body>
+</html>

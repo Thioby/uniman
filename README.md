@@ -8,7 +8,7 @@ One 3.3 MB binary. One thread. Gigabit WireGuard. No Electron, no telemetry, no 
 
 ![Rust](https://img.shields.io/badge/Rust-2024-orange?logo=rust)
 ![macOS](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
-![Linux](https://img.shields.io/badge/Linux-CLI-black?logo=linux&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-app%20%2B%20CLI-black?logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-planned-lightgrey)
 
 <img src=".github/panel.png" alt="uniman in the macOS menu bar: pairing, choosing networks, connected" width="820">
@@ -37,7 +37,7 @@ UniFi Teleport gets you home without opening a single port. **uniman** does the 
 
 ## Get started
 
-On macOS you need version 13 or newer, Rust and Xcode. On Linux, go to [the terminal](#prefer-a-terminal).
+**macOS** 13 or newer, with Rust and Xcode:
 
 ```sh
 git clone https://github.com/Thioby/uniman.git
@@ -47,7 +47,19 @@ cp -R target/Uniman.app /Applications/
 open /Applications/Uniman.app
 ```
 
+**Linux** with systemd, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/#linux):
+
+```sh
+git clone https://github.com/Thioby/uniman.git
+cd uniman
+cargo install tauri-cli --locked
+./desktop/build.sh --bundles deb      # or rpm
+sudo apt install ./target/release/bundle/deb/*.deb
+```
+
 The app walks you through the rest: install the service, paste an invite from UniFi, connect.
+
+<div align="center"><img src=".github/linux.png" alt="uniman on Linux: pairing, choosing networks, connected" width="820"></div>
 
 > [!TIP]
 > An invite works only once. After pairing, uniman keeps its own session and never needs the link again.
@@ -73,7 +85,7 @@ On Linux the service needs systemd, and members of the `sudo` or `wheel` group c
 | | Tunnel and CLI | App |
 |---|---|---|
 | macOS | ✅ | ✅ menu bar |
-| Linux | ✅ | planned |
+| Linux | ✅ | ✅ window and tray |
 | Windows | planned | planned |
 
 ## Good to know

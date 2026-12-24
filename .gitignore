@@ -1,2 +1,5 @@
 /target
 /app/.build
+/desktop/target
+/desktop/binaries
+/desktop/gen

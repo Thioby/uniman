@@ -19,3 +19,5 @@ pub mod stun;
 pub mod system;
 mod unix;
 pub mod uplink;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
