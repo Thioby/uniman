@@ -156,3 +156,60 @@ pub fn physical_default_interface(routing_table: &str) -> Option<String> {
         (is_default && !interface.starts_with("utun")).then(|| interface.to_owned())
     })
 }
+
+pub fn ip_commands(
+    interface: &str,
+    ipv4: Option<Ipv4Addr>,
+    echo_address: Option<(IpAddr, u8)>,
+    networks: &[Cidr],
+    mtu: usize,
+) -> Vec<String> {
+    let mut commands = vec![format!("link set dev {interface} mtu {mtu} up")];
+    if let Some(ip) = ipv4 {
+        commands.push(format!("-4 address add {ip}/32 dev {interface}"));
+    }
+    match echo_address {
+        Some((IpAddr::V4(ip), _)) if ipv4 != Some(ip) => {
+            commands.push(format!("-4 address add {ip}/32 dev {interface}"));
+        }
+        Some((IpAddr::V6(ip), prefix)) => {
+            let prefix = if prefix == 0 { 120 } else { prefix };
+            commands.push(format!("-6 address add {ip}/{prefix} dev {interface} nodad"));
+        }
+        _ => {}
+    }
+    for network in networks {
+        let family = if network.network.is_ipv4() { "-4" } else { "-6" };
+        commands.push(format!("{family} route add {network} dev {interface}"));
+    }
+    commands
+}
+
+pub fn is_tunnel_name(interface: &str) -> bool {
+    ["utun", "uniman", "tun", "wg"].iter().any(|prefix| interface.starts_with(prefix))
+}
+
+pub fn linux_default_interface_v4(table: &str) -> Option<String> {
+    let routes = table.lines().filter_map(|line| {
+        let columns: Vec<_> = line.split_whitespace().collect();
+        let [interface, "00000000", _, _, _, _, metric, "00000000", ..] = columns[..] else { return None };
+        Some((metric.parse::<u32>().ok()?, interface))
+    });
+    lowest_metric(routes)
+}
+
+pub fn linux_default_interface_v6(table: &str) -> Option<String> {
+    const REJECT: u32 = 0x200;
+    let routes = table.lines().filter_map(|line| {
+        let columns: Vec<_> = line.split_whitespace().collect();
+        let [destination, "00", _, _, _, metric, _, _, flags, interface] = columns[..] else { return None };
+        let is_usable = u32::from_str_radix(flags, 16).ok()? & REJECT == 0;
+        let is_default = destination.bytes().all(|digit| digit == b'0');
+        (is_usable && is_default).then_some((u32::from_str_radix(metric, 16).ok()?, interface))
+    });
+    lowest_metric(routes)
+}
+
+fn lowest_metric<'a>(routes: impl Iterator<Item = (u32, &'a str)>) -> Option<String> {
+    routes.filter(|(_, interface)| !is_tunnel_name(interface)).min().map(|(_, interface)| interface.to_owned())
+}

@@ -1,5 +1,6 @@
 use crate::log::log;
 use crate::broker::random_bytes;
+use crate::platform;
 use crate::uplink::Uplink;
 use socket2::{Domain, Protocol, SockRef, Socket, Type};
 use std::io;
@@ -97,11 +98,6 @@ fn bind(address: SocketAddr, uplink: Uplink) -> io::Result<UdpSocket> {
 }
 
 fn forbid_fragmentation(socket: &Socket, is_ipv4: bool) {
-    let (level, option) = if is_ipv4 {
-        (libc::IPPROTO_IP, libc::IP_DONTFRAG)
-    } else {
-        (libc::IPPROTO_IPV6, libc::IPV6_DONTFRAG)
-    };
-    let enabled: libc::c_int = 1;
-    unsafe { libc::setsockopt(socket.as_raw_fd(), level, option, (&raw const enabled).cast(), 4) };
+    let (level, option, value) = platform::forbid_fragmentation(is_ipv4);
+    unsafe { libc::setsockopt(socket.as_raw_fd(), level, option, (&raw const value).cast(), 4) };
 }

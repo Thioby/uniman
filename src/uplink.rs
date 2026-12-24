@@ -1,3 +1,4 @@
+use crate::platform;
 use socket2::Socket;
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -12,7 +13,7 @@ pub struct Uplink {
 
 impl Uplink {
     pub fn pin(&self, socket: &Socket, is_ipv4: bool) -> io::Result<()> {
-        if is_ipv4 { socket.bind_device_by_index_v4(self.ipv4) } else { socket.bind_device_by_index_v6(self.ipv6) }
+        platform::pin(socket, is_ipv4, if is_ipv4 { self.ipv4 } else { self.ipv6 })
     }
 }
 

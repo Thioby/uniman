@@ -1,3 +1,4 @@
+use crate::system::is_tunnel_name;
 use serde::{Deserialize, Serialize};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
@@ -62,7 +63,7 @@ pub fn local_addresses() -> Vec<IpAddr> {
             let interface = &*entry;
             entry = interface.ifa_next;
             let is_up = interface.ifa_flags & libc::IFF_UP as u32 != 0;
-            let is_tunnel = std::ffi::CStr::from_ptr(interface.ifa_name).to_bytes().starts_with(b"utun");
+            let is_tunnel = is_tunnel_name(&std::ffi::CStr::from_ptr(interface.ifa_name).to_string_lossy());
             if !is_up || is_tunnel || interface.ifa_addr.is_null() {
                 continue;
             }

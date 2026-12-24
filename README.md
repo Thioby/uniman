@@ -8,7 +8,7 @@ One 3.3 MB binary. One thread. Gigabit WireGuard. No Electron, no telemetry, no 
 
 ![Rust](https://img.shields.io/badge/Rust-2024-orange?logo=rust)
 ![macOS](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
-![Linux](https://img.shields.io/badge/Linux-planned-lightgrey?logo=linux&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-CLI-black?logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-planned-lightgrey)
 
 <img src=".github/panel.png" alt="uniman in the macOS menu bar: pairing, choosing networks, connected" width="820">
@@ -37,7 +37,7 @@ UniFi Teleport gets you home without opening a single port. **uniman** does the 
 
 ## Get started
 
-You need macOS 13 or newer, Rust and Xcode.
+On macOS you need version 13 or newer, Rust and Xcode. On Linux, go to [the terminal](#prefer-a-terminal).
 
 ```sh
 git clone https://github.com/Thioby/uniman.git
@@ -66,12 +66,14 @@ uniman down
 
 The binary is at `target/release/uniman` after `cargo build --release`. Without the service, `sudo uniman up` keeps the tunnel in the terminal.
 
+On Linux the service needs systemd, and members of the `sudo` or `wheel` group can control it. DNS through the tunnel needs systemd-resolved.
+
 ## Platforms
 
 | | Tunnel and CLI | App |
 |---|---|---|
 | macOS | ✅ | ✅ menu bar |
-| Linux | planned | planned |
+| Linux | ✅ | planned |
 | Windows | planned | planned |
 
 ## Good to know

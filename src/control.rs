@@ -1,4 +1,5 @@
 use crate::client::Status;
+use crate::platform::admin_group;
 use crate::session::Session;
 use crate::system::Cidr;
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,6 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use std::{fs, thread};
 
-const ADMIN_GROUP: u32 = 80;
 const PATIENCE: Duration = Duration::from_millis(500);
 const LONGEST_REQUEST: u64 = 1 << 16;
 const IDLE_CHECK: Duration = Duration::from_secs(1);
@@ -118,7 +118,7 @@ pub fn serve(path: &Path, switch: Arc<Switch>) -> io::Result<Server> {
     }
     let _ = fs::remove_file(path);
     let listener = UnixListener::bind(path)?;
-    let _ = chown(path, None, Some(ADMIN_GROUP));
+    let _ = chown(path, None, admin_group());
     fs::set_permissions(path, fs::Permissions::from_mode(0o660))?;
     thread::spawn(move || {
         for stream in listener.incoming().flatten() {

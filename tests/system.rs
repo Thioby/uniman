@@ -1,5 +1,8 @@
 use std::net::IpAddr;
-use uniman::system::{Cidr, Routing, interface_commands, physical_default_interface, route_commands};
+use uniman::system::{
+    Cidr, Routing, interface_commands, ip_commands, linux_default_interface_v4, linux_default_interface_v6,
+    physical_default_interface, route_commands,
+};
 
 fn cidr(text: &str) -> Cidr {
     text.parse().unwrap()
@@ -73,4 +76,48 @@ fn finds_physical_default_interface_behind_tunnels() {
     let table = "Routing tables\n\nInternet:\nDestination        Gateway            Flags               Netif Expire\n0/1                utun9              USc                 utun9       \ndefault            link#30            UCSg                utun4       \ndefault            10.0.0.1           UGScg                 en0       \n127                127.0.0.1          UCS                   lo0       \n";
     assert_eq!(physical_default_interface(table).as_deref(), Some("en0"));
     assert_eq!(physical_default_interface("default link#30 UCSg utun4\n"), None);
+}
+
+#[test]
+fn builds_linux_interface_and_route_commands() {
+    let networks = [cidr("192.168.1.0/24"), cidr("2000::/3")];
+    let commands = ip_commands(
+        "uniman0",
+        Some("192.168.2.2".parse().unwrap()),
+        Some(("fd00::2".parse().unwrap(), 0)),
+        &networks,
+        1280,
+    );
+    assert_eq!(
+        commands,
+        [
+            "link set dev uniman0 mtu 1280 up",
+            "-4 address add 192.168.2.2/32 dev uniman0",
+            "-6 address add fd00::2/120 dev uniman0 nodad",
+            "-4 route add 192.168.1.0/24 dev uniman0",
+            "-6 route add 2000::/3 dev uniman0",
+        ]
+    );
+}
+
+#[test]
+fn finds_linux_default_interface_with_lowest_metric() {
+    let table = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n\
+        uniman0\t00000000\t00000000\t0001\t0\t0\t0\t00000000\t0\t0\t0\n\
+        wlan0\t00000000\t010011AC\t0003\t0\t0\t600\t00000000\t0\t0\t0\n\
+        eth0\t00000000\t010011AC\t0003\t0\t0\t100\t00000000\t0\t0\t0\n\
+        eth1\t000011AC\t00000000\t0001\t0\t0\t0\t0000FFFF\t0\t0\t0\n";
+    assert_eq!(linux_default_interface_v4(table).as_deref(), Some("eth0"));
+    assert_eq!(linux_default_interface_v4(""), None);
+}
+
+#[test]
+fn finds_linux_ipv6_default_interface_and_ignores_unreachable_routes() {
+    let zero = "0".repeat(32);
+    let row = |metric: &str, flags: &str, name: &str| {
+        format!("{zero} 00 {zero} 00 {zero} {metric} 00000001 00000000 {flags} {name}\n")
+    };
+    let table = row("ffffffff", "00200200", "lo") + &row("00000400", "00000003", "eth0");
+    assert_eq!(linux_default_interface_v6(&table).as_deref(), Some("eth0"));
+    assert_eq!(linux_default_interface_v6(&row("ffffffff", "00200200", "lo")), None);
 }

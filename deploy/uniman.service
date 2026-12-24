@@ -1,0 +1,11 @@
+[Unit]
+Description=uniman UniFi Teleport client
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/uniman daemon
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

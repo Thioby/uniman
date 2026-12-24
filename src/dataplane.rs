@@ -1,16 +1,16 @@
 use crate::client::{Host, Plan, Status, enter};
 use crate::echo::{Echo, Endpoint, SAFE_MTU, Verdict};
 use crate::negotiation::{Link, Responder};
+use crate::platform::FRAME_HEADER;
 use crate::sockets::Sockets;
 use crate::stun::is_stun;
 use crate::system::Routing;
 use boringtun::noise::{Tunn, TunnResult};
 use std::net::{IpAddr, SocketAddr, UdpSocket};
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
+use std::os::fd::{AsRawFd, RawFd};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
-use std::{io, ptr};
 
 const KEEPALIVE_SECONDS: u16 = 25;
 const TICK_MS: u64 = 500;
@@ -22,7 +22,6 @@ const RECENT_TRAFFIC_MS: u64 = 15_000;
 const SILENCE_LIMIT_MS: u64 = 180_000;
 const PACKETS_PER_TURN: usize = 128;
 const BUFFER: usize = 65_536;
-const FAMILY_HEADER: usize = 4;
 const COOKIE_REPLY: u8 = 3;
 
 pub enum Exit {
@@ -64,10 +63,7 @@ pub fn carry(
     stop: &AtomicBool,
 ) -> Exit {
     enter(status, "handshaking");
-    let queue = match EventQueue::new() {
-        Ok(queue) => queue,
-        Err(error) => return Exit::Failed(format!("kqueue: {error}")),
-    };
+    let mut queue = EventQueue(vec![]);
     for socket in link.sockets.all() {
         queue.watch(socket.as_raw_fd());
     }
@@ -216,10 +212,10 @@ impl Dataplane<'_> {
     fn drain_device(&mut self, device: RawFd, input: &mut [u8]) {
         for _ in 0..PACKETS_PER_TURN {
             let length = unsafe { libc::read(device, input.as_mut_ptr().cast(), input.len()) };
-            if length <= FAMILY_HEADER as isize {
+            if length <= FRAME_HEADER as isize {
                 return;
             }
-            self.send_through_tunnel(&input[FAMILY_HEADER..length as usize]);
+            self.send_through_tunnel(&input[FRAME_HEADER..length as usize]);
         }
     }
 
@@ -243,10 +239,10 @@ impl Dataplane<'_> {
         }
         let mut pending = datagram;
         loop {
-            match self.tunnel.decapsulate(None, pending, &mut self.output[FAMILY_HEADER..]) {
+            match self.tunnel.decapsulate(None, pending, &mut self.output[FRAME_HEADER..]) {
                 TunnResult::WriteToNetwork([COOKIE_REPLY, rest @ ..]) => {
                     let length = rest.len() + 1;
-                    self.sockets.send(&self.output[FAMILY_HEADER..FAMILY_HEADER + length], from);
+                    self.sockets.send(&self.output[FRAME_HEADER..FRAME_HEADER + length], from);
                     return;
                 }
                 TunnResult::WriteToNetwork(reply) => {
@@ -283,16 +279,16 @@ impl Dataplane<'_> {
     #[inline]
     fn deliver(&mut self, length: usize, source: IpAddr, family: i32) {
         let now = self.now();
-        let frame = &mut self.output[..FAMILY_HEADER + length];
+        let frame = &mut self.output[..FRAME_HEADER + length];
         if let Some(echo) = &mut self.echo
-            && echo.receive(&frame[FAMILY_HEADER..], now)
+            && echo.receive(&frame[FRAME_HEADER..], now)
         {
             return;
         }
         if let Some(device) = self.device
             && self.routing.allows(source, self.services)
         {
-            frame[..FAMILY_HEADER].copy_from_slice(&(family as u32).to_be_bytes());
+            frame[..FRAME_HEADER].copy_from_slice(&(family as u32).to_be_bytes()[..FRAME_HEADER]);
             unsafe { libc::write(device, frame.as_ptr().cast(), frame.len()) };
         }
     }
@@ -316,39 +312,15 @@ fn receive(socket: &UdpSocket, buffer: &mut [u8]) -> Option<(usize, SocketAddr)>
     socket.recv_from(buffer).ok()
 }
 
-struct EventQueue(OwnedFd);
+struct EventQueue(Vec<libc::pollfd>);
 
 impl EventQueue {
-    fn new() -> io::Result<Self> {
-        match unsafe { libc::kqueue() } {
-            -1 => Err(io::Error::last_os_error()),
-            descriptor => Ok(Self(unsafe { OwnedFd::from_raw_fd(descriptor) })),
-        }
+    fn watch(&mut self, descriptor: RawFd) {
+        self.0.push(libc::pollfd { fd: descriptor, events: libc::POLLIN, revents: 0 });
     }
 
-    fn watch(&self, descriptor: RawFd) {
-        let change = event(descriptor as usize);
-        unsafe { libc::kevent(self.0.as_raw_fd(), &change, 1, ptr::null_mut(), 0, ptr::null()) };
-    }
-
-    fn wait(&self, milliseconds: u64) -> impl Iterator<Item = RawFd> + use<> {
-        let timeout = libc::timespec {
-            tv_sec: (milliseconds / 1000) as libc::time_t,
-            tv_nsec: (milliseconds % 1000 * 1_000_000) as libc::c_long,
-        };
-        let mut ready = [event(0); 4];
-        let count = unsafe { libc::kevent(self.0.as_raw_fd(), ptr::null(), 0, ready.as_mut_ptr(), 4, &timeout) };
-        ready.into_iter().take(count.max(0) as usize).map(|event| event.ident as RawFd)
-    }
-}
-
-fn event(ident: usize) -> libc::kevent {
-    libc::kevent {
-        ident,
-        filter: libc::EVFILT_READ,
-        flags: libc::EV_ADD,
-        fflags: 0,
-        data: 0,
-        udata: ptr::null_mut(),
+    fn wait(&mut self, milliseconds: u64) -> impl Iterator<Item = RawFd> {
+        unsafe { libc::poll(self.0.as_mut_ptr(), self.0.len() as libc::nfds_t, milliseconds as i32) };
+        self.0.iter().filter(|entry| entry.revents != 0).map(|entry| entry.fd)
     }
 }

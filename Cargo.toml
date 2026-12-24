@@ -6,15 +6,17 @@ edition = "2024"
 [dependencies]
 base64 = "0.22"
 boringtun = { version = "0.7.1", default-features = false }
-core-foundation = "0.10"
 libc = "0.2"
 ring = "0.17"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 scrypt = { version = "0.12", default-features = false }
 socket2 = { version = "0.6", features = ["all"] }
-system-configuration = "0.8"
 ureq = { version = "3", default-features = false, features = ["rustls", "json"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10"
+system-configuration = "0.8"
 
 [profile.release]
 opt-level = 3

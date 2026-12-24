@@ -8,12 +8,14 @@ mod dataplane;
 pub mod echo;
 pub mod invite;
 mod log;
-pub mod macos;
 mod negotiation;
 pub mod nomination;
-pub mod service;
+#[cfg_attr(target_os = "macos", path = "macos/mod.rs")]
+#[cfg_attr(target_os = "linux", path = "linux/mod.rs")]
+pub mod platform;
 pub mod session;
 mod sockets;
 pub mod stun;
 pub mod system;
+mod unix;
 pub mod uplink;

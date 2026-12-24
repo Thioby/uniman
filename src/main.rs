@@ -8,9 +8,9 @@ use uniman::cli::{Command, HELP, UpOptions, parse};
 use uniman::client::{Settings, run};
 use uniman::control::{Connection, Request, Switch};
 use uniman::daemon::keep_connecting;
-use uniman::macos::MacHost;
+use uniman::platform::{SystemHost, service};
 use uniman::system::Routing;
-use uniman::{control, service, session};
+use uniman::{control, session};
 
 const NOT_RUNNING: &str = "not running";
 static STOP: AtomicBool = AtomicBool::new(false);
@@ -105,7 +105,7 @@ fn connect(connection: Connection, switch: &Switch) -> Result<(), String> {
         routing: if is_full { Routing::Full } else { Routing::Split(connection.routes) },
         dns_domains: if is_full { vec![] } else { connection.dns_domains },
     };
-    run(&settings, &mut MacHost::default(), &switch.status, &STOP)
+    run(&settings, &mut SystemHost::default(), &switch.status, &STOP)
 }
 
 fn as_root(command: &str, action: fn() -> std::io::Result<()>) -> Result<(), String> {

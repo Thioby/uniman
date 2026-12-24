@@ -1,26 +1,31 @@
-use crate::log::log;
-use crate::candidates::local_addresses;
+pub mod service;
+
 use crate::client::{Host, Plan};
 use crate::echo::SAFE_MTU;
+use crate::log::log;
 use crate::system::{interface_commands, physical_default_interface, route_commands};
+use crate::unix::{
+    NetworkWatch, check, clock, execute, interface_index, interface_mtu, open_descriptor, set_interface_mtu,
+};
 use crate::uplink::Uplink;
 use core_foundation::array::CFArray;
 use core_foundation::base::TCFType;
 use core_foundation::dictionary::CFDictionary;
 use core_foundation::string::CFString;
-use std::ffi::CString;
+use socket2::Socket;
 use std::io;
 use std::mem::{size_of, zeroed};
 use std::net::IpAddr;
 use std::num::NonZeroU32;
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
+use std::os::fd::{AsRawFd, OwnedFd, RawFd};
 use std::process::Command;
 use std::time::Duration;
 use system_configuration::dynamic_store::{SCDynamicStore, SCDynamicStoreBuilder};
 
+pub const FRAME_HEADER: usize = 4;
 const DNS_KEY: &str = "State:/Network/Service/uniman/DNS";
 const UTUN_CONTROL: &[u8] = b"com.apple.net.utun_control";
-const SLEEP_THRESHOLD: Duration = Duration::from_secs(2);
+const ADMIN_GROUP: u32 = 80;
 
 struct Attached {
     device: OwnedFd,
@@ -29,27 +34,14 @@ struct Attached {
     _dns: Option<SCDynamicStore>,
 }
 
-pub struct MacHost {
+#[derive(Default)]
+pub struct SystemHost {
     attached: Option<Attached>,
-    route_events: Option<OwnedFd>,
-    addresses: Vec<IpAddr>,
-    asleep: Duration,
+    network: NetworkWatch,
     uplink_name: Option<String>,
 }
 
-impl Default for MacHost {
-    fn default() -> Self {
-        Self {
-            attached: None,
-            route_events: open_descriptor(libc::PF_ROUTE, libc::SOCK_RAW, 0).ok(),
-            addresses: local_addresses(),
-            asleep: time_asleep(),
-            uplink_name: None,
-        }
-    }
-}
-
-impl Host for MacHost {
+impl Host for SystemHost {
     fn uplink(&mut self) -> Uplink {
         let ipv4 = default_interface("inet");
         let ipv6 = default_interface("inet6");
@@ -95,60 +87,37 @@ impl Host for MacHost {
     }
 
     fn network_changed(&mut self) -> bool {
-        let asleep = time_asleep();
-        let has_woken = asleep.saturating_sub(self.asleep) > SLEEP_THRESHOLD;
-        self.asleep = asleep;
-        if !self.has_route_events() {
-            return has_woken;
-        }
-        let addresses = local_addresses();
-        let has_moved = addresses != self.addresses;
-        self.addresses = addresses;
-        has_woken || has_moved
+        self.network.has_changed()
     }
 }
 
-impl MacHost {
-    fn has_route_events(&self) -> bool {
-        let Some(events) = &self.route_events else { return true };
-        let mut buffer = [0u8; 2048];
-        let mut has_events = false;
-        while unsafe { libc::read(events.as_raw_fd(), buffer.as_mut_ptr().cast(), buffer.len()) } > 0 {
-            has_events = true;
-        }
-        has_events
+pub fn admin_group() -> Option<u32> {
+    Some(ADMIN_GROUP)
+}
+
+pub fn pin(socket: &Socket, is_ipv4: bool, interface: Option<NonZeroU32>) -> io::Result<()> {
+    if is_ipv4 { socket.bind_device_by_index_v4(interface) } else { socket.bind_device_by_index_v6(interface) }
+}
+
+pub fn forbid_fragmentation(is_ipv4: bool) -> (libc::c_int, libc::c_int, libc::c_int) {
+    if is_ipv4 {
+        (libc::IPPROTO_IP, libc::IP_DONTFRAG, 1)
+    } else {
+        (libc::IPPROTO_IPV6, libc::IPV6_DONTFRAG, 1)
     }
+}
+
+pub fn open_route_events() -> io::Result<OwnedFd> {
+    open_descriptor(libc::PF_ROUTE, libc::SOCK_RAW, 0)
+}
+
+pub fn time_asleep() -> Duration {
+    clock(libc::CLOCK_MONOTONIC_RAW).saturating_sub(clock(libc::CLOCK_UPTIME_RAW))
 }
 
 fn default_interface(family: &str) -> Option<String> {
     let output = Command::new("/usr/sbin/netstat").args(["-rn", "-f", family]).output().ok()?;
     physical_default_interface(&String::from_utf8_lossy(&output.stdout))
-}
-
-fn interface_index(name: &str) -> Option<NonZeroU32> {
-    let name = CString::new(name).ok()?;
-    NonZeroU32::new(unsafe { libc::if_nametoindex(name.as_ptr()) })
-}
-
-fn execute(program: &str, arguments: &str) -> io::Result<()> {
-    let output = Command::new(program).args(arguments.split(' ')).output()?;
-    if output.status.success() {
-        return Ok(());
-    }
-    Err(io::Error::other(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
-}
-
-fn check(result: libc::c_int) -> io::Result<libc::c_int> {
-    if result == -1 { Err(io::Error::last_os_error()) } else { Ok(result) }
-}
-
-fn open_descriptor(domain: i32, kind: i32, protocol: i32) -> io::Result<OwnedFd> {
-    unsafe {
-        let descriptor = OwnedFd::from_raw_fd(check(libc::socket(domain, kind, protocol))?);
-        check(libc::fcntl(descriptor.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC))?;
-        check(libc::fcntl(descriptor.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK))?;
-        Ok(descriptor)
-    }
 }
 
 fn open_utun() -> io::Result<(OwnedFd, String)> {
@@ -176,35 +145,6 @@ fn open_utun() -> io::Result<(OwnedFd, String)> {
         let name = name.iter().take_while(|byte| **byte != 0).map(|byte| char::from(*byte)).collect();
         Ok((device, name))
     }
-}
-
-fn interface_request(name: &str) -> io::Result<(OwnedFd, libc::ifreq)> {
-    let socket = open_descriptor(libc::AF_INET, libc::SOCK_DGRAM, 0)?;
-    let mut request: libc::ifreq = unsafe { zeroed() };
-    request.ifr_name.iter_mut().zip(name.bytes()).for_each(|(slot, byte)| *slot = byte as libc::c_char);
-    Ok((socket, request))
-}
-
-fn interface_mtu(name: &str) -> io::Result<usize> {
-    let (socket, mut request) = interface_request(name)?;
-    check(unsafe { libc::ioctl(socket.as_raw_fd(), libc::SIOCGIFMTU, &mut request) })?;
-    Ok(unsafe { request.ifr_ifru.ifru_mtu } as usize)
-}
-
-fn set_interface_mtu(name: &str, mtu: usize) -> io::Result<()> {
-    let (socket, mut request) = interface_request(name)?;
-    request.ifr_ifru.ifru_mtu = mtu as libc::c_int;
-    check(unsafe { libc::ioctl(socket.as_raw_fd(), libc::SIOCSIFMTU, &request) }).map(drop)
-}
-
-fn time_asleep() -> Duration {
-    clock(libc::CLOCK_MONOTONIC_RAW).saturating_sub(clock(libc::CLOCK_UPTIME_RAW))
-}
-
-fn clock(id: libc::clockid_t) -> Duration {
-    let mut time: libc::timespec = unsafe { zeroed() };
-    unsafe { libc::clock_gettime(id, &mut time) };
-    Duration::new(time.tv_sec as u64, time.tv_nsec as u32)
 }
 
 /// Session keys vanish together with the process, so even SIGKILL cannot leave broken DNS behind.
@@ -237,7 +177,7 @@ mod tests {
 
     #[test]
     fn quiet_network_is_not_reported_as_changed() {
-        let mut host = MacHost::default();
+        let mut host = SystemHost::default();
         host.network_changed();
         assert!(!host.network_changed());
     }
@@ -245,7 +185,7 @@ mod tests {
     #[test]
     #[ignore = "needs root"]
     fn attaches_and_cleans_up_real_interface() {
-        let mut host = MacHost::default();
+        let mut host = SystemHost::default();
         let plan = Plan {
             ipv4: Some("198.51.100.2".parse().unwrap()),
             echo_address: Some(("fd00:face::2".parse().unwrap(), 120)),

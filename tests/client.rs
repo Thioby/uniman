@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use uniman::client::{Host, Plan, Settings, Status, run};
+use uniman::platform::FRAME_HEADER;
 use uniman::session::Session;
 use uniman::system::Routing;
 use uniman::uplink::Uplink;
@@ -101,7 +102,8 @@ fn start_with(routing: Routing, server_overrides: Value) -> Scenario {
 }
 
 fn packet(destination: [u8; 4], marker: u8) -> Vec<u8> {
-    let mut packet = vec![0, 0, 0, 2, 0x45, 0, 0, 24, 0, 0, 0, 0, 64, 1, 0, 0, 192, 168, 2, 2];
+    let mut packet = [0, 0, 0, 2][..FRAME_HEADER].to_vec();
+    packet.extend([0x45, 0, 0, 24, 0, 0, 0, 0, 64, 1, 0, 0, 192, 168, 2, 2]);
     packet.extend(destination);
     packet.extend([marker; 4]);
     packet
@@ -114,8 +116,8 @@ impl Scenario {
         let mut received = [0; 2048];
         while let Ok(length) = self.applications.recv(&mut received) {
             if received[length - 4..length] == [marker; 4] {
-                assert_eq!(received[..4], [0, 0, 0, 2]);
-                assert_eq!(received[16..20], destination);
+                assert_eq!(received[..FRAME_HEADER], [0, 0, 0, 2][..FRAME_HEADER]);
+                assert_eq!(received[FRAME_HEADER + 12..FRAME_HEADER + 16], destination);
                 return true;
             }
         }
@@ -273,8 +275,8 @@ fn measures_encryption_throughput() {
     scenario.wait_connected();
     socket2::SockRef::from(&scenario.applications).set_send_buffer_size(1 << 20).unwrap();
     let mut frame = packet([8, 8, 8, 8], 9);
-    frame.resize(4 + 1420, 9);
-    frame[6..8].copy_from_slice(&1420u16.to_be_bytes());
+    frame.resize(FRAME_HEADER + 1420, 9);
+    frame[FRAME_HEADER + 2..FRAME_HEADER + 4].copy_from_slice(&1420u16.to_be_bytes());
     scenario.applications.set_nonblocking(true).unwrap();
     let mut received = [0; 2048];
     let (started, mut sent, mut returned) = (Instant::now(), 0u64, 0u64);
