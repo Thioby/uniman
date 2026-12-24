@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use uniman::client::{Host, Plan, Settings, Status, run};
 use uniman::platform::FRAME_HEADER;
+use uniman::relays::RelayCache;
 use uniman::session::Session;
 use uniman::system::Routing;
 use uniman::uplink::Uplink;
@@ -52,15 +53,21 @@ struct Scenario {
     status: Arc<Mutex<Status>>,
     stop: &'static AtomicBool,
     client: std::thread::JoinHandle<Result<(), String>>,
+    relays: Arc<RelayCache>,
+}
+
+fn session() -> Session {
+    Session { token: "t".into(), secret: "s".into() }
 }
 
 fn settings(broker_url: &str, routing: Routing) -> Settings {
     Settings {
         broker_url: broker_url.into(),
         client_name: "mac".into(),
-        session: Session { token: "t".into(), secret: "s".into() },
+        session: session(),
         routing,
         dns_domains: vec![],
+        relays: Arc::default(),
     }
 }
 
@@ -68,22 +75,56 @@ fn start(routing: Routing) -> Scenario {
     start_with(routing, json!({}))
 }
 
+struct Relays {
+    remembered: Option<Value>,
+    current: Option<Value>,
+    outdated_reply: OutdatedReply,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum OutdatedReply {
+    Missing,
+    WithoutPath,
+}
+
+fn relay_configuration(username: &str) -> Value {
+    json!([{"urls": [format!("stun:{}", stun_server())], "username": username}])
+}
+
 fn start_with(routing: Routing, server_overrides: Value) -> Scenario {
+    let relays = Relays {
+        remembered: None,
+        current: Some(relay_configuration("current")),
+        outdated_reply: OutdatedReply::Missing,
+    };
+    start_through(relays, routing, server_overrides)
+}
+
+fn start_through(relays: Relays, routing: Routing, server_overrides: Value) -> Scenario {
     let console = Arc::new(ConsoleState::default());
-    let stun = stun_server();
     let mut answer = Value::Null;
+    let configuration = relays.current.clone().map_or(Value::Null, |current| {
+        json!({"response_type": "ICE_CONFIGURATION", "ice_configuration": current})
+    });
     let state = console.clone();
-    let broker = fake_broker(Box::new(move |method, _, body| match method {
+    let remembered = relays.remembered.clone();
+    let broker = fake_broker(Box::new(move |method, path, body| match method {
         "POST" => {
             let envelope: Value = serde_json::from_str(body).unwrap();
             let payload = &envelope["payload"];
-            answer = if payload["request_type"] == "CONNECT" {
-                accept_connection(&payload["client_info"], state.clone(), &server_overrides)
-            } else {
-                json!({"response_type": "ICE_CONFIGURATION", "ice_configuration": [{"urls": [format!("stun:{stun}")]}]})
-            };
-            (200, json!({"teleportRequestId": "r"}).to_string())
+            if payload["request_type"] != "CONNECT" {
+                return (200, json!({"teleportRequestId": "relays"}).to_string());
+            }
+            let used = &payload["client_info"]["peer_desc"]["ice_config"];
+            let is_outdated = relays.current.as_ref().is_some_and(|current| current != used);
+            state.is_unreachable.store(is_outdated, Ordering::SeqCst);
+            answer = accept_connection(&payload["client_info"], state.clone(), &server_overrides);
+            if is_outdated && relays.outdated_reply == OutdatedReply::Missing {
+                answer = Value::Null;
+            }
+            (200, json!({"teleportRequestId": "connect"}).to_string())
         }
+        "GET" if path.contains("/relays") => (200, configuration.to_string()),
         "GET" => (200, answer.to_string()),
         _ => (204, String::new()),
     }));
@@ -96,9 +137,13 @@ fn start_with(routing: Routing, server_overrides: Value) -> Scenario {
     let mut host =
         FakeHost { device, plans: Arc::clone(&plans), mtu: Arc::clone(&mtu), network_changed: Arc::clone(&network_changed) };
     let settings = settings(&broker.url, routing);
+    let relays = settings.relays.clone();
+    if let Some(remembered) = remembered {
+        relays.remember(&session(), remembered);
+    }
     let shared = status.clone();
     let client = std::thread::spawn(move || run(&settings, &mut host, &shared, stop));
-    Scenario { applications, console, plans, mtu, network_changed, status, stop, client }
+    Scenario { applications, console, plans, mtu, network_changed, status, stop, client, relays }
 }
 
 fn packet(destination: [u8; 4], marker: u8) -> Vec<u8> {
@@ -225,6 +270,73 @@ fn renegotiates_quickly_when_first_handshake_gets_no_answer() {
     scenario.wait_connected();
     assert!(scenario.round_trips([8, 8, 8, 8], 5));
     scenario.finish();
+}
+
+#[test]
+fn remembers_the_relay_configuration_after_connecting() {
+    let scenario = start(Routing::Full);
+    assert_eq!(scenario.relays.recall(&session()), None);
+    scenario.wait_connected();
+    assert_eq!(scenario.relays.recall(&session()).unwrap()[0]["username"], "current");
+    let someone_else = Session { token: "other".into(), secret: "s".into() };
+    assert_eq!(scenario.relays.recall(&someone_else), None);
+    scenario.finish();
+}
+
+#[test]
+fn connects_with_remembered_relays_before_the_console_confirms_them() {
+    let relays = Relays {
+        remembered: Some(relay_configuration("current")),
+        current: None,
+        outdated_reply: OutdatedReply::Missing,
+    };
+    let scenario = start_through(relays, Routing::Full, json!({}));
+    scenario.wait_connected();
+    assert!(scenario.round_trips([8, 8, 8, 8], 6));
+    scenario.finish();
+}
+
+#[test]
+fn a_failed_attempt_keeps_the_remembered_relays() {
+    let (device, _applications) = UnixDatagram::pair().unwrap();
+    let mut host = FakeHost { device, plans: Arc::default(), mtu: Arc::default(), network_changed: Arc::default() };
+    let settings = settings("http://127.0.0.1:1", Routing::Full);
+    let relays = relay_configuration("current");
+    settings.relays.remember(&session(), relays.clone());
+    let stop: &'static AtomicBool = Box::leak(Box::default());
+    let status = Mutex::new(Status::default());
+    std::thread::scope(|scope| {
+        scope.spawn(|| run(&settings, &mut host, &status, stop));
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while status.lock().unwrap().state != "waiting" && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        stop.store(true, Ordering::SeqCst);
+    });
+    assert!(status.lock().unwrap().last_error.is_some());
+    assert_eq!(settings.relays.recall(&session()), Some(relays));
+}
+
+fn starts_over_with_current_relays(outdated_reply: OutdatedReply) {
+    let current = relay_configuration("current");
+    let relays =
+        Relays { remembered: Some(relay_configuration("outdated")), current: Some(current.clone()), outdated_reply };
+    let scenario = start_through(relays, Routing::Full, json!({}));
+    scenario.wait_connected();
+    assert_eq!(scenario.console.connections.load(Ordering::SeqCst), 2);
+    assert_eq!(scenario.relays.recall(&session()), Some(current));
+    assert!(scenario.round_trips([8, 8, 8, 8], 7));
+    scenario.finish();
+}
+
+#[test]
+fn starts_over_when_outdated_relays_get_no_answer() {
+    starts_over_with_current_relays(OutdatedReply::Missing);
+}
+
+#[test]
+fn starts_over_when_outdated_relays_lead_nowhere() {
+    starts_over_with_current_relays(OutdatedReply::WithoutPath);
 }
 
 #[test]

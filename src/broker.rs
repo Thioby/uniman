@@ -108,11 +108,13 @@ impl ServerInfo {
     }
 }
 
-struct Polling {
+struct Polling<'a> {
     interval: Duration,
     attempts: u32,
+    is_abandoned: &'a dyn Fn() -> bool,
 }
 
+#[derive(Clone)]
 pub struct Broker {
     base_url: String,
     agent: ureq::Agent,
@@ -149,25 +151,31 @@ impl Broker {
             "client_id": random_uuid(),
             "client_name": client_name,
         });
-        let polling = Polling { interval: Duration::from_secs(2), attempts: 60 };
+        let polling = Polling { interval: Duration::from_secs(2), attempts: 60, is_abandoned: &|| false };
         decode(self.exchange(&device_token(invite), payload, "ACCESS_GRANTED", polling)?)
     }
 
     pub fn ice_configuration(&self, session: &Session) -> Result<Value, Error> {
         let payload = json!({"request_type": "GET_ICE_CONFIGURATION", "secret": session.secret});
-        let polling = Polling { interval: Duration::from_millis(600), attempts: 100 };
+        let polling = Polling { interval: Duration::from_millis(600), attempts: 100, is_abandoned: &|| false };
         let mut response = self.exchange(&session.token, payload, "ICE_CONFIGURATION", polling)?;
         Ok(response["ice_configuration"].take())
     }
 
-    pub fn connect(&self, session: &Session, client_name: &str, client_info: Value) -> Result<ConnectResponse, Error> {
+    pub fn connect(
+        &self,
+        session: &Session,
+        client_name: &str,
+        client_info: Value,
+        is_abandoned: &dyn Fn() -> bool,
+    ) -> Result<ConnectResponse, Error> {
         let payload = json!({
             "request_type": "CONNECT",
             "secret": session.secret,
             "client_name": client_name,
             "client_info": client_info,
         });
-        let polling = Polling { interval: Duration::from_millis(600), attempts: 200 };
+        let polling = Polling { interval: Duration::from_millis(600), attempts: 200, is_abandoned };
         decode(self.exchange(&session.token, payload, "CONNECT_RESPONSE", polling)?)
     }
 
@@ -196,11 +204,14 @@ impl Broker {
                 Err(_) => transient_errors += 1,
             }
             self.pause(self.poll_interval.unwrap_or(polling.interval))?;
+            if (polling.is_abandoned)() {
+                return Err(Error::Stopped);
+            }
         }
         Err(Error::Unavailable(format!("console did not answer with {wanted}")))
     }
 
-    fn pause(&self, duration: Duration) -> Result<(), Error> {
+    pub fn pause(&self, duration: Duration) -> Result<(), Error> {
         if pause(duration, self.stop) { Ok(()) } else { Err(Error::Stopped) }
     }
 }

@@ -1,17 +1,18 @@
 use crate::log::log;
+use crate::client::Settings;
 use crate::broker::{Broker, ConnectResponse, Error, random_bytes};
 use crate::candidates::{Candidate, Kind, local_addresses, rank, stun_server};
 use crate::nomination::{Nomination, parse_wait};
-use crate::session::Session;
 use crate::sockets::Sockets;
 use crate::stun::{Class, Message, binding_request, binding_success};
 use crate::uplink::{Uplink, resolve};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use boringtun::x25519::{PublicKey, StaticSecret};
-use serde_json::json;
+use serde_json::{Value, json};
 use std::io;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -21,6 +22,7 @@ const BURST_INTERVAL: Duration = Duration::from_millis(400);
 const HOLD_INTERVAL: Duration = Duration::from_secs(5);
 const REFLEX_ATTEMPTS: u32 = 6;
 const REFLEX_INTERVAL: Duration = Duration::from_millis(500);
+const CONFIRMATION_DELAY: Duration = Duration::from_secs(1);
 const STEP: Duration = Duration::from_millis(50);
 
 pub struct Link {
@@ -83,13 +85,59 @@ impl Responder {
 pub fn negotiate(
     broker: &Broker,
     uplink: Uplink,
-    session: &Session,
-    client_name: &str,
+    settings: &Settings,
     stop: &AtomicBool,
 ) -> Result<Link, Error> {
     let started = Instant::now();
-    let ice_servers = broker.ice_configuration(session)?;
-    log!("relay configuration received after {:.1?}", started.elapsed());
+    let relays = match settings.relays.recall(&settings.session) {
+        Some(remembered) => {
+            log!("using the remembered relay configuration");
+            let replacement = confirm_in_background(broker, settings, &remembered);
+            let outcome = negotiate_through(remembered, &replacement, broker, uplink, settings, started, stop);
+            match replacement.get() {
+                Some(current) if outcome.is_err() && !stop.load(Ordering::Relaxed) => current.clone(),
+                _ => return outcome,
+            }
+        }
+        None => {
+            let current = broker.ice_configuration(&settings.session)?;
+            log!("relay configuration received after {:.1?}", started.elapsed());
+            settings.relays.remember(&settings.session, current.clone());
+            current
+        }
+    };
+    negotiate_through(relays, &OnceLock::new(), broker, uplink, settings, started, stop)
+}
+
+fn confirm_in_background(broker: &Broker, settings: &Settings, remembered: &Value) -> Arc<OnceLock<Value>> {
+    let replacement = Arc::new(OnceLock::new());
+    let (outcome, broker, remembered) = (replacement.clone(), broker.clone(), remembered.clone());
+    let (cache, session) = (settings.relays.clone(), settings.session.clone());
+    thread::spawn(move || {
+        let answer = broker.pause(CONFIRMATION_DELAY).and_then(|()| broker.ice_configuration(&session));
+        match answer {
+            Ok(current) if current == remembered => log!("remembered relay configuration is current"),
+            Ok(current) => {
+                log!("remembered relay configuration is outdated");
+                cache.remember(&session, current.clone());
+                let _ = outcome.set(current);
+            }
+            Err(error) => log!("cannot confirm the relay configuration: {error}"),
+        }
+    });
+    replacement
+}
+
+fn negotiate_through(
+    ice_servers: Value,
+    replacement: &OnceLock<Value>,
+    broker: &Broker,
+    uplink: Uplink,
+    settings: &Settings,
+    started: Instant,
+    stop: &AtomicBool,
+) -> Result<Link, Error> {
+    let is_outdated = || replacement.get().is_some();
     let sockets = Sockets::open(uplink).map_err(|error| Error::Unavailable(format!("cannot open UDP: {error}")))?;
     let mut local: Vec<Candidate> = local_addresses()
         .into_iter()
@@ -119,7 +167,7 @@ pub fn negotiate(
                 responder.answer_pending(&sockets);
             }
         });
-        let response = broker.connect(session, client_name, client_info);
+        let response = broker.connect(&settings.session, &settings.client_name, client_info, &is_outdated);
         is_answered.store(true, Ordering::Relaxed);
         response
     })?;
@@ -134,7 +182,7 @@ pub fn negotiate(
         .ok_or_else(|| Error::Unavailable("console sent an invalid WireGuard key".into()))?;
     let mut candidates = response.server_info.candidates();
     rank(&mut candidates);
-    let endpoint = await_nomination(&mut responder, &sockets, &candidates, stop)?;
+    let endpoint = await_nomination(&mut responder, &sockets, &candidates, &|| is_outdated() || stop.load(Ordering::Relaxed))?;
     let kind = candidates.iter().find(|candidate| candidate.addr == endpoint).map(|candidate| candidate.kind);
     let choice = if responder.nominated().is_some() { "nominated" } else { "fallback" };
     log!("path {endpoint} ({kind:?}, {choice}) ready after {:.1?}", started.elapsed());
@@ -168,7 +216,7 @@ fn await_nomination(
     responder: &mut Responder,
     sockets: &Sockets,
     candidates: &[Candidate],
-    stop: &AtomicBool,
+    is_abandoned: &dyn Fn() -> bool,
 ) -> Result<SocketAddr, Error> {
     let started = Instant::now();
     let mut next_probe = started;
@@ -176,7 +224,7 @@ fn await_nomination(
         if let Some(endpoint) = responder.nominated() {
             return Ok(endpoint);
         }
-        if stop.load(Ordering::Relaxed) {
+        if is_abandoned() {
             return Err(Error::Stopped);
         }
         if Instant::now() >= next_probe {

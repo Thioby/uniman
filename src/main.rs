@@ -8,6 +8,7 @@ use uniman::cli::{Command, HELP, UpOptions, parse};
 use uniman::client::{Settings, run};
 use uniman::control::{Connection, Request, Switch};
 use uniman::daemon::keep_connecting;
+use uniman::relays::RelayCache;
 use uniman::platform::{SystemHost, service};
 use uniman::system::Routing;
 use uniman::{control, session};
@@ -87,7 +88,7 @@ fn up(options: UpOptions) -> Result<(), String> {
     let switch = Arc::new(Switch::foreground(&STOP));
     let _server = control::serve(&socket(), switch.clone()).map_err(|error| error.to_string())?;
     record_traffic(&switch);
-    let outcome = connect(connection, &switch);
+    let outcome = connect(connection, &switch, &Arc::default());
     switch.save_traffic();
     outcome
 }
@@ -96,7 +97,8 @@ fn daemon() -> Result<(), String> {
     let switch = Arc::new(Switch::daemon(&STOP));
     let _server = control::serve(&socket(), switch.clone()).map_err(|error| error.to_string())?;
     record_traffic(&switch);
-    keep_connecting(&switch, &TERMINATED, |connection| connect(connection.clone(), &switch));
+    let relays = Arc::default();
+    keep_connecting(&switch, &TERMINATED, |connection| connect(connection.clone(), &switch, &relays));
     switch.save_traffic();
     Ok(())
 }
@@ -109,7 +111,7 @@ fn record_traffic(switch: &Arc<Switch>) {
     std::thread::spawn(move || switch.watch_traffic());
 }
 
-fn connect(connection: Connection, switch: &Switch) -> Result<(), String> {
+fn connect(connection: Connection, switch: &Switch, relays: &Arc<RelayCache>) -> Result<(), String> {
     let is_full = connection.routes.is_empty();
     let settings = Settings {
         broker_url: PRODUCTION_URL.into(),
@@ -117,6 +119,7 @@ fn connect(connection: Connection, switch: &Switch) -> Result<(), String> {
         session: connection.session,
         routing: if is_full { Routing::Full } else { Routing::Split(connection.routes) },
         dns_domains: if is_full { vec![] } else { connection.dns_domains },
+        relays: relays.clone(),
     };
     run(&settings, &mut SystemHost::default(), &switch.status, &STOP)
 }

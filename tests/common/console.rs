@@ -11,6 +11,7 @@ use uniman::stun::{Class, Message, binding_request, binding_success};
 #[derive(Default)]
 pub struct ConsoleState {
     pub is_silent: AtomicBool,
+    pub is_unreachable: AtomicBool,
     pub should_roam: AtomicBool,
     pub answered_nominations: AtomicUsize,
     pub connections: AtomicUsize,
@@ -69,7 +70,9 @@ pub fn accept_connection(client_info: &Value, state: Arc<ConsoleState>, server_o
     let port = socket.local_addr().unwrap().port();
     state.connections.fetch_add(1, Ordering::SeqCst);
     let tunnel = Tunn::new(private, PublicKey::from(peer_key), None, None, 7, None);
-    std::thread::spawn(move || serve(socket, client, secret, tunnel, state));
+    if !state.is_unreachable.load(Ordering::SeqCst) {
+        std::thread::spawn(move || serve(socket, client, secret, tunnel, state));
+    }
     let mut response = json!({
         "response_type": "CONNECT_RESPONSE",
         "client_ip": "192.168.2.2",

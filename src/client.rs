@@ -2,6 +2,7 @@ use crate::log::log;
 use crate::broker::{Broker, ConnectResponse, pause};
 use crate::dataplane::{Exit, carry};
 use crate::negotiation::negotiate;
+use crate::relays::RelayCache;
 use crate::session::Session;
 use crate::system::{Cidr, Routing};
 use crate::uplink::{Uplink, forget_resolved};
@@ -9,7 +10,7 @@ use serde::Serialize;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::os::fd::RawFd;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -19,6 +20,7 @@ pub struct Settings {
     pub session: Session,
     pub routing: Routing,
     pub dns_domains: Vec<String>,
+    pub relays: Arc<RelayCache>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -71,7 +73,7 @@ pub fn run(
         host.network_changed();
         let uplink = host.uplink();
         let broker = Broker::through(uplink, &settings.broker_url, stop);
-        match negotiate(&broker, uplink, &settings.session, &settings.client_name, stop) {
+        match negotiate(&broker, uplink, settings, stop) {
             Ok(link) => {
                 let endpoint = link.endpoint;
                 let plan = plan(settings, &link.response);

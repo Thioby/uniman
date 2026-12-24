@@ -131,7 +131,7 @@ fn accepts_nulls_and_prefixed_client_address() {
             "udp_echo_addr": null, "udp_echo_port": null, "peer_desc": {"candidates": []}
         }
     }));
-    let response = broker(&fake.url).connect(&session(), "mac", json!({})).unwrap();
+    let response = broker(&fake.url).connect(&session(), "mac", json!({}), &|| false).unwrap();
     assert_eq!(response.client_address(), Some("192.168.2.2".parse().unwrap()));
     assert_eq!(response.server_info.tunnel_address(), None);
 }
