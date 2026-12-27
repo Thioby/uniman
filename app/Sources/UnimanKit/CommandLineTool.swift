@@ -36,7 +36,7 @@ struct CommandLineTool: Sendable {
             process.waitUntilExit()
             guard process.terminationStatus == 0 else {
                 let lines = String(decoding: output, as: UTF8.self).split(separator: "\n")
-                throw CommandFailure(message: lines.last.map(String.init) ?? "Polecenie nie powiodło się")
+                throw CommandFailure(message: lines.last.map(String.init) ?? localized("The command failed"))
             }
         }.value
     }

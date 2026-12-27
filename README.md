@@ -14,7 +14,7 @@ One 3.3 MB binary. One thread. Gigabit WireGuard. No Electron, no telemetry, no 
 
 <img src=".github/panel.png" alt="uniman in the macOS menu bar: pairing, choosing networks, connected" width="820">
 
-<sub>The macOS menu bar app. The interface is in Polish for now, and the values shown are sample data.</sub>
+<sub>The macOS menu bar app, shown in Polish. It follows your system language: English, German or Polish. The values shown are sample data.</sub>
 
 </div>
 

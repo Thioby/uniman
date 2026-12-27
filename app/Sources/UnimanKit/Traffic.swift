@@ -40,7 +40,7 @@ public struct Traffic: Decodable, Equatable, Sendable {
     }
 }
 
-func readableSpeed(_ bitsPerSecond: Double) -> String {
+func readableSpeed(_ bitsPerSecond: Double, locale: Locale = .autoupdatingCurrent) -> String {
     let (value, unit) =
         switch bitsPerSecond {
         case 1e9...: (bitsPerSecond / 1e9, "Gb/s")
@@ -49,6 +49,6 @@ func readableSpeed(_ bitsPerSecond: Double) -> String {
         }
     let digits = unit == "kb/s" || value >= 100 ? 0 : 1
     let number = value.formatted(
-        .number.precision(.fractionLength(0...digits)).locale(Locale(identifier: "pl_PL")))
+        .number.precision(.fractionLength(0...digits)).locale(locale))
     return "\(number) \(unit)"
 }
