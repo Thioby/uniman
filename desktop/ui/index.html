@@ -41,7 +41,8 @@
     </div>
     <div id="selection">
       <label class="caption" for="networks" data-text="networks"></label>
-      <input id="networks" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false">
+      <input id="networks" placeholder="192.168.1.0/24, fd00::/64" autocomplete="off" spellcheck="false">
+      <small class="caption hint" data-text="networks_hint"></small>
       <label class="caption" for="domains" data-text="domains"></label>
       <input id="domains" placeholder="home.arpa" autocomplete="off" spellcheck="false">
     </div>
@@ -51,6 +52,7 @@
   <section id="connection" hidden>
     <dl id="details">
       <dt data-text="address"></dt><dd id="address"></dd>
+      <dt id="ipv6-label">IPv6</dt><dd id="ipv6"></dd>
       <dt data-text="console"></dt><dd id="endpoint"></dd>
       <dt data-text="downloaded"></dt><dd id="received"></dd>
       <dt data-text="uploaded"></dt><dd id="sent"></dd>
@@ -58,6 +60,11 @@
     </dl>
     <button class="primary" id="disconnect" data-text="disconnect"></button>
   </section>
+
+  <p id="rebuilt" class="notice" hidden>
+    <span data-text="rebuilt_text"></span>
+    <button class="link" id="rebuilt-button" data-text="update"></button>
+  </p>
 
   <p id="problem" role="alert" hidden></p>
 

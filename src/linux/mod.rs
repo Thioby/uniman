@@ -67,7 +67,7 @@ impl Host for SystemHost {
         self.attached = None;
         self.accept_replies_from(self.uplink_name.clone().as_deref());
         let (device, name) = open_tun()?;
-        for command in ip_commands(&name, plan.ipv4, plan.echo_address, &plan.networks, SAFE_MTU) {
+        for command in ip_commands(&name, plan.ipv4, plan.ipv6, plan.echo_address, &plan.networks, SAFE_MTU) {
             match execute("ip", &command) {
                 Err(error) if command.starts_with("link") || command.starts_with("-4 address") => return Err(error),
                 Err(error) => log!("ip {command}: {error}"),
@@ -229,6 +229,7 @@ mod tests {
         let filter_before = fs::read_to_string(&filter).unwrap();
         let plan = Plan {
             ipv4: Some("198.51.100.2".parse().unwrap()),
+            ipv6: None,
             echo_address: Some(("fd00:face::2".parse().unwrap(), 120)),
             networks: Routing::Full.networks(&[], false),
             dns: vec![],

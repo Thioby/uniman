@@ -10,7 +10,7 @@ use base64::{Engine, prelude::BASE64_STANDARD};
 use boringtun::x25519::{PublicKey, StaticSecret};
 use serde_json::{Value, json};
 use std::io;
-use std::net::SocketAddr;
+use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::thread;
@@ -22,6 +22,7 @@ const BURST_INTERVAL: Duration = Duration::from_millis(400);
 const HOLD_INTERVAL: Duration = Duration::from_secs(5);
 const REFLEX_ATTEMPTS: u32 = 6;
 const REFLEX_INTERVAL: Duration = Duration::from_millis(500);
+const REFLEX_GRACE: Duration = Duration::from_millis(200);
 const CONFIRMATION_DELAY: Duration = Duration::from_secs(1);
 const STEP: Duration = Duration::from_millis(50);
 
@@ -145,8 +146,11 @@ fn negotiate_through(
         .map(|ip| Candidate { kind: Kind::Iface, addr: SocketAddr::new(ip, sockets.port) })
         .collect();
     let stun = stun_server(&ice_servers).ok_or(io::ErrorKind::NotFound.into());
-    match stun.and_then(|stun| discover_reflex(&sockets, &stun, stop)) {
-        Ok(addr) => local.push(Candidate { kind: Kind::Reflex, addr }),
+    match stun.and_then(|stun| discover_reflexes(&sockets, &stun, stop)) {
+        Ok(mut reflexes) => {
+            reflexes.sort_by_key(|addr| addr.is_ipv6());
+            local.extend(reflexes.into_iter().map(|addr| Candidate { kind: Kind::Reflex, addr }));
+        }
         Err(error) if local.is_empty() => return Err(Error::Unavailable(format!("no usable address: {error}"))),
         Err(error) => log!("public address unknown, relay may not work: {error}"),
     }
@@ -189,27 +193,56 @@ fn negotiate_through(
     Ok(Link { sockets, endpoint, candidates, responder, private_key, console_key, response })
 }
 
-fn discover_reflex(sockets: &Sockets, server: &str, stop: &AtomicBool) -> io::Result<SocketAddr> {
-    let server = resolve(server)?.into_iter().find(SocketAddr::is_ipv4).ok_or(io::ErrorKind::NotFound)?;
+/// Asks the STUN server over each address family both sides have. IPv4 gets every attempt; once it answers, IPv6 only gets a short grace period.
+fn discover_reflexes(sockets: &Sockets, server: &str, stop: &AtomicBool) -> io::Result<Vec<SocketAddr>> {
+    let servers = resolve(server)?;
+    let server_for = |is_ipv4: bool| servers.iter().copied().find(|server| server.is_ipv4() == is_ipv4);
+    let mut pending: Vec<(&UdpSocket, SocketAddr)> =
+        [Some(&sockets.ipv4).zip(server_for(true)), sockets.ipv6.as_ref().zip(server_for(false))]
+            .into_iter()
+            .flatten()
+            .collect();
+    let mut failure = io::Error::from(if pending.is_empty() { io::ErrorKind::NotFound } else { io::ErrorKind::TimedOut });
     let transaction = random_bytes();
     let request = binding_request(transaction, None);
     let mut buffer = [0; 2048];
-    for _ in 0..REFLEX_ATTEMPTS {
-        sockets.ipv4.send_to(&request, server)?;
+    let mut found = vec![];
+    let mut grace_ends: Option<Instant> = None;
+    'attempts: for _ in 0..REFLEX_ATTEMPTS {
+        pending.retain(|(socket, server)| match socket.send_to(&request, *server) {
+            Ok(_) => true,
+            Err(error) => {
+                failure = error;
+                false
+            }
+        });
         let deadline = Instant::now() + REFLEX_INTERVAL;
-        while Instant::now() < deadline && !stop.load(Ordering::Relaxed) {
+        while !pending.is_empty() && Instant::now() < deadline && !stop.load(Ordering::Relaxed) {
+            if grace_ends.is_some_and(|limit| Instant::now() >= limit) {
+                break 'attempts;
+            }
             sockets.wait_readable(STEP);
-            while let Ok((length, from)) = sockets.ipv4.recv_from(&mut buffer) {
-                let reflex = Message::parse(&buffer[..length])
-                    .filter(|message| from == server && message.transaction() == transaction)
-                    .and_then(|message| message.mapped_address());
-                if let Some(reflex) = reflex {
-                    return Ok(reflex);
+            for socket in sockets.all() {
+                while let Ok((length, from)) = socket.recv_from(&mut buffer) {
+                    let Some(index) = pending.iter().position(|(_, server)| *server == from) else { continue };
+                    let reflex = Message::parse(&buffer[..length])
+                        .filter(|message| message.transaction() == transaction)
+                        .and_then(|message| message.mapped_address());
+                    if let Some(reflex) = reflex {
+                        pending.swap_remove(index);
+                        found.push(reflex);
+                        if from.is_ipv4() {
+                            grace_ends.get_or_insert_with(|| Instant::now() + REFLEX_GRACE);
+                        }
+                    }
                 }
             }
         }
+        if pending.is_empty() || stop.load(Ordering::Relaxed) {
+            break;
+        }
     }
-    Err(io::ErrorKind::TimedOut.into())
+    if found.is_empty() { Err(failure) } else { Ok(found) }
 }
 
 fn await_nomination(

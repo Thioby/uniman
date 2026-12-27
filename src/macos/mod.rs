@@ -3,7 +3,7 @@ pub mod service;
 use crate::client::{Host, Plan};
 use crate::echo::SAFE_MTU;
 use crate::log::log;
-use crate::system::{interface_commands, physical_default_interface, route_commands};
+use crate::system::{interface_commands, is_required_interface_command, physical_default_interface, route_commands};
 use crate::unix::{
     NetworkWatch, check, clock, execute, interface_index, interface_mtu, open_descriptor, set_interface_mtu,
 };
@@ -63,8 +63,12 @@ impl Host for SystemHost {
         }
         self.attached = None;
         let (device, name) = open_utun()?;
-        for command in interface_commands(&name, plan.ipv4, plan.echo_address, SAFE_MTU) {
-            execute("/sbin/ifconfig", &command)?;
+        for command in interface_commands(&name, plan.ipv4, plan.ipv6, plan.echo_address, SAFE_MTU) {
+            match execute("/sbin/ifconfig", &command) {
+                Err(error) if is_required_interface_command(&command) => return Err(error),
+                Err(error) => log!("ifconfig {command}: {error}"),
+                Ok(()) => {}
+            }
         }
         for command in route_commands(&name, &plan.networks) {
             if let Err(error) = execute("/sbin/route", &command) {
@@ -188,6 +192,7 @@ mod tests {
         let mut host = SystemHost::default();
         let plan = Plan {
             ipv4: Some("198.51.100.2".parse().unwrap()),
+            ipv6: None,
             echo_address: Some(("fd00:face::2".parse().unwrap(), 120)),
             networks: vec!["203.0.113.0/24".parse().unwrap()],
             dns: vec!["203.0.113.1".parse().unwrap()],

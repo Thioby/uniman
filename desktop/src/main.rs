@@ -8,6 +8,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::Mutex;
 use std::time::Duration;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
@@ -29,7 +30,7 @@ struct Snapshot {
 #[tauri::command(async)]
 fn snapshot(app: AppHandle) -> Snapshot {
     let answer = request(&socket(), &Request::Status);
-    let service = Service::from_answer(&answer);
+    let service = Service::from_answer(&answer, bundled_build().as_deref());
     let status = answer.ok();
     let state = status.as_ref().and_then(|status| status["state"].as_str());
     if let Some(tray) = app.tray_by_id(TRAY) {
@@ -60,7 +61,10 @@ fn disconnect() -> Result<(), String> {
 
 #[tauri::command(async)]
 fn install_service() -> Result<(), String> {
-    launch(Command::new("pkexec").arg(command_line_tool()?).arg("install"))?;
+    let installed = launch(Command::new("pkexec").arg(command_line_tool()?).arg("install"));
+    // The app may have been replaced while it ran, so the service now has the build on disk.
+    *BUILD.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    installed?;
     std::thread::sleep(Duration::from_secs(1));
     Ok(())
 }
@@ -100,6 +104,14 @@ fn launch(command: &mut Command) -> Result<(), String> {
 fn command_line_tool() -> Result<PathBuf, String> {
     let application = std::env::current_exe().map_err(|error| error.to_string())?;
     Ok(application.with_file_name(format!("uniman{}", std::env::consts::EXE_SUFFIX)))
+}
+
+/// The fingerprint of the bundled uniman, read on first use and again after each install.
+static BUILD: Mutex<Option<Option<String>>> = Mutex::new(None);
+
+fn bundled_build() -> Option<String> {
+    let mut build = BUILD.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    build.get_or_insert_with(|| uniman::fingerprint(&command_line_tool().ok()?)).clone()
 }
 
 fn session() -> Option<PathBuf> {

@@ -14,7 +14,7 @@ One 3.3 MB binary. One thread. Gigabit WireGuard. No Electron, no telemetry, no 
 
 <img src=".github/panel.png" alt="uniman in the macOS menu bar: pairing, choosing networks, connected" width="820">
 
-<sub>The macOS menu bar app, shown in Polish. Both apps follow your system language: English, German or Polish. The values shown are sample data.</sub>
+<sub>The macOS menu bar app. Both apps follow your system language: English, German or Polish. The values shown are sample data.</sub>
 
 </div>
 
@@ -35,6 +35,7 @@ UniFi Teleport gets you home without opening a single port. **uniman** does the 
 - **Survives real life.** Sleep, wake, and Wi-Fi to hotspot: it tries to recover the path within 4 seconds, then renegotiates while the tunnel interface stays up.
 - **Leaves nothing behind.** Routes and DNS settings belong to the process. Even after `kill -9` the system cleans them up.
 - **Shows where your data went.** A speed graph of the last hour, and totals for the session, the day and the month (macOS for now). The daily totals stay on your Mac.
+- **Dual stack.** Finds a path to the console over IPv4 and IPv6, and carries IPv6 through the tunnel when the console assigns an IPv6 address.
 - **Split tunnel, properly.** Send only your home networks through the tunnel, with DNS for the domains you choose.
 
 ## Get started

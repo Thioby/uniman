@@ -17,6 +17,7 @@ public struct PanelView: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             content
+            if model.service == .rebuilt { rebuilt }
             if let problem = model.problem ?? model.status?.lastError {
                 Label(problem, systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
@@ -28,6 +29,7 @@ public struct PanelView: View {
         }
         .padding(16)
         .frame(width: 320)
+        .background(WindowFitter())
     }
 
     private var header: some View {
@@ -54,9 +56,20 @@ public struct PanelView: View {
             step(localized("The service version doesn’t match the app."), localized("Update Service"))
         case .forbidden:
             Text(localized("This account isn’t an administrator, so it can’t control the tunnel.")).font(.callout)
-        case .ready:
+        case .ready, .rebuilt:
             if model.isPaired || isActive { connection } else { pairing }
         }
+    }
+
+    private var rebuilt: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(localized("The app comes with another build of the service.")).foregroundStyle(.secondary)
+            Button(localized("Update Service")) { model.installService() }
+                .buttonStyle(.link)
+                .disabled(model.isBusy)
+        }
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func step(_ explanation: String, _ action: String) -> some View {
@@ -69,7 +82,7 @@ public struct PanelView: View {
     private var pairing: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(localized("Paste the invite link from UniFi. It works only once.")).font(.callout)
-            TextField("https://teleport.ui.link/…", text: $invite).textFieldStyle(.roundedBorder)
+            TextField(String("https://teleport.ui.link/…"), text: $invite).textFieldStyle(.roundedBorder)
             primaryButton(localized("Pair")) {
                 model.pair(with: invite.trimmingCharacters(in: .whitespacesAndNewlines))
             }
@@ -90,7 +103,8 @@ public struct PanelView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             if !routesEverything {
-                field(localized("Networks"), "192.168.1.0/24", $networks)
+                field(localized("Networks"), "192.168.1.0/24, fd00::/64", $networks,
+                      hint: localized("Separate several networks with commas"))
                 field(localized("DNS Domains (Optional)"), "home.arpa", $domains)
             }
             primaryButton(localized("Connect")) { model.connect(preferences) }.disabled(!preferences.isComplete)
@@ -98,10 +112,13 @@ public struct PanelView: View {
         }
     }
 
-    private func field(_ title: String, _ prompt: String, _ text: Binding<String>) -> some View {
+    private func field(_ title: String, _ prompt: String, _ text: Binding<String>, hint: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             TextField(prompt, text: text).textFieldStyle(.roundedBorder)
+            if let hint {
+                Text(hint).font(.caption2).foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -109,6 +126,9 @@ public struct PanelView: View {
         if let status = model.status, status.state == .connected || status.state == .recovering {
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
                 row(localized("Address"), status.address ?? "–")
+                if let ipv6Address = status.ipv6Address {
+                    row("IPv6", ipv6Address)
+                }
                 row(localized("Console"), status.endpoint ?? "–")
                 row("MTU", String(status.mtu))
             }
@@ -126,7 +146,13 @@ public struct PanelView: View {
     private func row(_ name: String, _ value: String) -> some View {
         GridRow {
             Text(name).foregroundStyle(.secondary)
-            Text(value).monospacedDigit().textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+            Text(value)
+                .monospacedDigit()
+                .textSelection(.enabled)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -138,7 +164,7 @@ public struct PanelView: View {
 
     private var footer: some View {
         HStack {
-            if model.isPaired && !isActive && model.service == .ready {
+            if model.isPaired && !isActive && [.ready, .rebuilt].contains(model.service) {
                 if isForgetting {
                     Button(localized("Remove – you’ll need a new invite")) {
                         model.forgetPairing()
@@ -252,5 +278,35 @@ enum AccentContrast {
         }
         return 0.2126 * linear(srgb.redComponent) + 0.7152 * linear(srgb.greenComponent)
             + 0.0722 * linear(srgb.blueComponent)
+    }
+}
+
+/// A menu bar window keeps the size it first measured, which leaves empty bands when the panel shrinks
+/// and clips it when it grows. This sits behind the panel, so its size is the panel's, and fits the window to it.
+private struct WindowFitter: NSViewRepresentable {
+    func makeNSView(context: Context) -> FittingView { FittingView() }
+    func updateNSView(_ view: FittingView, context: Context) {}
+}
+
+private final class FittingView: NSView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        fitWindow()
+    }
+
+    override func layout() {
+        super.layout()
+        fitWindow()
+    }
+
+    private func fitWindow() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window, bounds.height > 0 else { return }
+            let current = window.contentRect(forFrameRect: window.frame).size
+            guard abs(current.height - bounds.height) > 0.5 || abs(current.width - bounds.width) > 0.5 else { return }
+            var frame = window.frameRect(forContentRect: NSRect(origin: window.frame.origin, size: bounds.size))
+            frame.origin.y = window.frame.maxY - frame.height
+            window.setFrame(frame, display: true, animate: false)
+        }
     }
 }

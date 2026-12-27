@@ -2,7 +2,7 @@ use boringtun::noise::{Tunn, TunnResult};
 use boringtun::x25519::{PublicKey, StaticSecret};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
@@ -16,25 +16,55 @@ pub struct ConsoleState {
     pub answered_nominations: AtomicUsize,
     pub connections: AtomicUsize,
     pub echo_client: Mutex<Option<[u8; 4]>>,
+    pub announced: Mutex<Vec<Value>>,
 }
 
 pub fn stun_server() -> SocketAddr {
     let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
     let address = socket.local_addr().unwrap();
-    std::thread::spawn(move || {
-        let mut buffer = [0; 1500];
-        while let Ok((length, from)) = socket.recv_from(&mut buffer) {
-            let SocketAddr::V4(client) = from else { continue };
-            let mut reply = buffer[..length].to_vec();
-            reply[0] = 1;
-            reply[3] = 12;
-            reply.extend([0, 0x20, 0, 8, 0, 1]);
-            reply.extend((client.port() ^ 0x2112).to_be_bytes());
-            reply.extend((u32::from(*client.ip()) ^ 0x2112_a442).to_be_bytes());
-            socket.send_to(&reply, from).unwrap();
-        }
-    });
+    std::thread::spawn(move || reflect_addresses(socket, 0));
     address
+}
+
+/// Answers on 127.0.0.1 and ::1 with the same port, ignoring the first `lost_ipv4` requests over IPv4.
+/// Returns None where `localhost` does not resolve to both, as on hosts that map it to 127.0.0.1 only.
+pub fn dual_stack_stun_server(lost_ipv4: usize) -> Option<u16> {
+    for _ in 0..20 {
+        let ipv4 = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let port = ipv4.local_addr().unwrap().port();
+        if let Ok(ipv6) = UdpSocket::bind(("::1", port)) {
+            let resolved: Vec<SocketAddr> = ("localhost", port).to_socket_addrs().ok()?.collect();
+            if !resolved.contains(&ipv4.local_addr().unwrap()) || !resolved.contains(&ipv6.local_addr().unwrap()) {
+                return None;
+            }
+            std::thread::spawn(move || reflect_addresses(ipv4, lost_ipv4));
+            std::thread::spawn(move || reflect_addresses(ipv6, 0));
+            return Some(port);
+        }
+    }
+    None
+}
+
+fn reflect_addresses(socket: UdpSocket, mut lost: usize) {
+    let mut buffer = [0; 1500];
+    while let Ok((length, from)) = socket.recv_from(&mut buffer) {
+        if lost > 0 {
+            lost -= 1;
+            continue;
+        }
+        let mut reply = buffer[..length].to_vec();
+        let (family, mut address) = match from.ip() {
+            std::net::IpAddr::V4(ip) => (1, ip.octets().to_vec()),
+            std::net::IpAddr::V6(ip) => (2, ip.octets().to_vec()),
+        };
+        address.iter_mut().zip(&buffer[4..20]).for_each(|(byte, mask)| *byte ^= mask);
+        reply[0] = 1;
+        reply[3] = 8 + address.len() as u8;
+        reply.extend([0, 0x20, 0, 4 + address.len() as u8, 0, family]);
+        reply.extend((from.port() ^ 0x2112).to_be_bytes());
+        reply.extend(address);
+        socket.send_to(&reply, from).unwrap();
+    }
 }
 
 fn nomination(step: u8, key: &[u8], wait: u32) -> Vec<u8> {
@@ -57,6 +87,7 @@ pub fn accept_connection(client_info: &Value, state: Arc<ConsoleState>, server_o
         BASE64_STANDARD.decode(client_info["wg_pub_key"].as_str().unwrap()).unwrap().try_into().unwrap();
     assert_eq!(client_info["peer_desc"]["is_master"], false);
     assert!(client_info["peer_desc"]["ice_config"].is_array());
+    *state.announced.lock().unwrap() = client_info["peer_desc"]["candidates"].as_array().unwrap().clone();
     let reflex = client_info["peer_desc"]["candidates"]
         .as_array()
         .unwrap()
@@ -90,7 +121,10 @@ pub fn accept_connection(client_info: &Value, state: Arc<ConsoleState>, server_o
         }
     });
     for (name, value) in server_overrides.as_object().unwrap() {
-        response["server_info"][name] = value.clone();
+        match name.as_str() {
+            "client_ip" => response[name] = value.clone(),
+            _ => response["server_info"][name] = value.clone(),
+        }
     }
     response
 }

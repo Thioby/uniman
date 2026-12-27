@@ -47,6 +47,9 @@ pub fn stun_server(ice_servers: &serde_json::Value) -> Option<String> {
     let urls = ice_servers.as_array()?.iter().filter_map(|server| server["urls"].as_array()).flatten();
     let host = urls.filter_map(|url| url.as_str()?.strip_prefix("stun:")).next()?;
     let host = host.split('?').next()?;
+    if host.parse::<std::net::Ipv6Addr>().is_ok() {
+        return Some(format!("[{host}]:3478"));
+    }
     let has_port = host.rsplit_once(':').is_some_and(|(_, port)| port.parse::<u16>().is_ok());
     Some(if has_port { host.to_owned() } else { format!("{host}:3478") })
 }

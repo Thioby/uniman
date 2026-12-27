@@ -2,6 +2,7 @@
 "A background service creates the tunnel. You install it once, with an administrator password." = "A background service creates the tunnel. You install it once, with an administrator password.";
 "Install Service" = "Install Service";
 "The service version doesn’t match the app." = "The service version doesn’t match the app.";
+"The app comes with another build of the service." = "The app comes with another build of the service.";
 "Update Service" = "Update Service";
 "This account isn’t an administrator, so it can’t control the tunnel." = "This account isn’t an administrator, so it can’t control the tunnel.";
 "Paste the invite link from UniFi. It works only once." = "Paste the invite link from UniFi. It works only once.";
@@ -11,6 +12,7 @@
 "Selected Networks" = "Selected Networks";
 "All Traffic" = "All Traffic";
 "Networks" = "Networks";
+"Separate several networks with commas" = "Separate several networks with commas";
 "DNS Domains (Optional)" = "DNS Domains (Optional)";
 "Connect" = "Connect";
 "Address" = "Address";

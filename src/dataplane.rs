@@ -129,7 +129,8 @@ pub fn carry(
 fn echo_endpoint(link: &Link, plan: &Plan) -> Option<Endpoint> {
     let (console, port) = link.response.server_info.echo_service()?;
     let dedicated = plan.echo_address.map(|(ip, _)| ip);
-    let client = dedicated.into_iter().chain(plan.ipv4.map(IpAddr::V4)).find(|ip| ip.is_ipv4() == console.is_ipv4())?;
+    let assigned = plan.ipv4.map(IpAddr::V4).into_iter().chain(plan.ipv6.map(IpAddr::V6));
+    let client = dedicated.into_iter().chain(assigned).find(|ip| ip.is_ipv4() == console.is_ipv4())?;
     Some(Endpoint { client, console, port })
 }
 
@@ -303,6 +304,7 @@ impl Dataplane<'_> {
         let mut status = status.lock().unwrap_or_else(PoisonError::into_inner);
         status.endpoint = Some(self.endpoint);
         status.address = plan.ipv4;
+        status.ipv6_address = plan.tunnel_ipv6();
         status.mtu = self.applied_mtu;
         status.sent_bytes += sent - reported_sent;
         status.received_bytes += received - reported_received;

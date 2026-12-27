@@ -2,6 +2,7 @@
 "A background service creates the tunnel. You install it once, with an administrator password." = "Usługa w tle tworzy tunel. Instaluje się ją raz, hasłem administratora.";
 "Install Service" = "Zainstaluj usługę";
 "The service version doesn’t match the app." = "Usługa jest w innej wersji niż aplikacja.";
+"The app comes with another build of the service." = "Aplikacja zawiera inną kompilację usługi.";
 "Update Service" = "Zaktualizuj usługę";
 "This account isn’t an administrator, so it can’t control the tunnel." = "To konto nie jest administratorem, więc nie może sterować tunelem.";
 "Paste the invite link from UniFi. It works only once." = "Wklej link z zaproszeniem z UniFi. Działa tylko raz.";
@@ -11,6 +12,7 @@
 "Selected Networks" = "Wybrane sieci";
 "All Traffic" = "Cały ruch";
 "Networks" = "Sieci";
+"Separate several networks with commas" = "Kilka sieci oddziel przecinkami";
 "DNS Domains (Optional)" = "Domeny DNS (opcjonalnie)";
 "Connect" = "Połącz";
 "Address" = "Adres";

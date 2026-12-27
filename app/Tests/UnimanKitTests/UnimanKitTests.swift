@@ -5,13 +5,50 @@ final class TunnelStatusTests: XCTestCase {
     func testDecodesConnectedStatus() throws {
         let json = """
         {"version":"0.1.0","state":"connected","endpoint":"203.0.113.5:4242","address":"192.168.2.2",
-         "mtu":1420,"received_bytes":5000000000,"sent_bytes":7,"last_error":null}
+         "ipv6_address":"fd00::2","mtu":1420,"received_bytes":5000000000,"sent_bytes":7,"last_error":null}
         """
         let status = try TunnelStatus.decode(Data(json.utf8))
         XCTAssertEqual(status.state, .connected)
         XCTAssertEqual(status.endpoint, "203.0.113.5:4242")
+        XCTAssertEqual(status.ipv6Address, "fd00::2")
         XCTAssertEqual(status.receivedBytes, 5_000_000_000)
         XCTAssertNil(status.lastError)
+        XCTAssertNil(status.build)
+    }
+
+    func testServiceFromAnotherBuildIsRebuilt() throws {
+        let status = { (build: String?) in
+            try TunnelStatus.decode(Data(#"{"version":"0.1.4","state":"stopped","mtu":0,"received_bytes":0,"sent_bytes":0,"build":\#(build.map { "\"\($0)\"" } ?? "null")}"#.utf8))
+        }
+        XCTAssertEqual(TunnelModel.service(for: try status("ab"), version: "0.1.4", build: "ab"), .ready)
+        XCTAssertEqual(TunnelModel.service(for: try status("cd"), version: "0.1.4", build: "ab"), .rebuilt)
+        XCTAssertEqual(TunnelModel.service(for: try status(nil), version: "0.1.4", build: "ab"), .rebuilt)
+        XCTAssertEqual(TunnelModel.service(for: try status("ab"), version: "0.1.5", build: "ab"), .outdated)
+        XCTAssertEqual(TunnelModel.service(for: try status(nil), version: "0.1.4", build: nil), .ready)
+        XCTAssertEqual(TunnelModel.service(for: try status("cd"), version: "0.1.5", build: "ab"), .outdated)
+    }
+
+    @MainActor
+    func testRereadsTheBuildOfAReplacedApp() throws {
+        let tool = FileManager.default.temporaryDirectory.appendingPathComponent("uniman-replaced-\(getpid())")
+        try Data("old".utf8).write(to: tool)
+        defer { try? FileManager.default.removeItem(at: tool) }
+        let model = TunnelModel(socketPath: "/nonexistent", executable: tool,
+                                sessionFile: tool.appendingPathExtension("session"), version: "0.1.4")
+        try Data("new".utf8).write(to: tool)
+        let installed = try TunnelStatus.decode(Data(
+            #"{"version":"0.1.4","state":"stopped","mtu":0,"received_bytes":0,"sent_bytes":0,"build":"\#(TunnelModel.fingerprint(of: tool)!)"}"#.utf8))
+        XCTAssertEqual(model.service(for: installed), .rebuilt)
+        model.rereadBuild()
+        XCTAssertEqual(model.service(for: installed), .ready)
+    }
+
+    func testFingerprintMatchesTheServiceFormat() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("uniman-fingerprint-\(getpid())")
+        try Data("uniman".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        XCTAssertEqual(TunnelModel.fingerprint(of: file), "8f48a67faaabb18d7ebcec54bec85c3b")
+        XCTAssertNil(TunnelModel.fingerprint(of: file.appendingPathComponent("missing")))
     }
 
     func testOnlyRestingStatesAreInactive() {

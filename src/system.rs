@@ -128,6 +128,7 @@ pub fn route_commands(interface: &str, networks: &[Cidr]) -> Vec<String> {
 pub fn interface_commands(
     interface: &str,
     ipv4: Option<Ipv4Addr>,
+    ipv6: Option<Ipv6Addr>,
     echo_address: Option<(IpAddr, u8)>,
     mtu: usize,
 ) -> Vec<String> {
@@ -135,17 +136,29 @@ pub fn interface_commands(
     if let Some(ip) = ipv4 {
         commands.push(format!("{interface} inet {ip} {ip} netmask 255.255.255.255"));
     }
+    if let Some(ip) = ipv6 {
+        commands.push(format!("{interface} inet6 {ip} prefixlen 128 alias"));
+    }
     match echo_address {
         Some((IpAddr::V4(ip), _)) if ipv4 != Some(ip) => {
             commands.push(format!("{interface} inet {ip} {ip} netmask 255.255.255.255 alias"));
         }
-        Some((IpAddr::V6(ip), prefix)) => {
+        Some((IpAddr::V6(ip), prefix)) if ipv6 != Some(ip) => {
             let prefix = if prefix == 0 { 120 } else { prefix };
-            commands.push(format!("{interface} inet6 {ip} prefixlen {prefix} alias"));
+            // No preferred lifetime, so the system takes the assigned address as source and keeps this one for the echo.
+            // macOS accepts `deprecated` here but ignores it; with `pltime 0` the address is deprecated within a second.
+            let deprecated = if ipv6.is_some() { " pltime 0" } else { "" };
+            commands.push(format!("{interface} inet6 {ip} prefixlen {prefix} alias{deprecated}"));
         }
         _ => {}
     }
     commands
+}
+
+/// Whether the tunnel cannot work without this `interface_commands` step. An IPv6 address that fails is
+/// logged instead, so the tunnel goes on with IPv4.
+pub fn is_required_interface_command(command: &str) -> bool {
+    !command.contains(" inet6 ")
 }
 
 pub fn physical_default_interface(routing_table: &str) -> Option<String> {
@@ -160,6 +173,7 @@ pub fn physical_default_interface(routing_table: &str) -> Option<String> {
 pub fn ip_commands(
     interface: &str,
     ipv4: Option<Ipv4Addr>,
+    ipv6: Option<Ipv6Addr>,
     echo_address: Option<(IpAddr, u8)>,
     networks: &[Cidr],
     mtu: usize,
@@ -168,13 +182,18 @@ pub fn ip_commands(
     if let Some(ip) = ipv4 {
         commands.push(format!("-4 address add {ip}/32 dev {interface}"));
     }
+    if let Some(ip) = ipv6 {
+        commands.push(format!("-6 address add {ip}/128 dev {interface} nodad"));
+    }
     match echo_address {
         Some((IpAddr::V4(ip), _)) if ipv4 != Some(ip) => {
             commands.push(format!("-4 address add {ip}/32 dev {interface}"));
         }
-        Some((IpAddr::V6(ip), prefix)) => {
+        Some((IpAddr::V6(ip), prefix)) if ipv6 != Some(ip) => {
             let prefix = if prefix == 0 { 120 } else { prefix };
-            commands.push(format!("-6 address add {ip}/{prefix} dev {interface} nodad"));
+            // Not preferred, so the system takes the assigned address as source and keeps this one for the echo.
+            let deprecated = if ipv6.is_some() { " preferred_lft 0" } else { "" };
+            commands.push(format!("-6 address add {ip}/{prefix} dev {interface} nodad{deprecated}"));
         }
         _ => {}
     }
