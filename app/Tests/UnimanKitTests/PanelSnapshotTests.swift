@@ -110,4 +110,39 @@ final class PanelSnapshotTests: XCTestCase {
         XCTAssertEqual(window.frame.height, expected, accuracy: 1)
         XCTAssertEqual(window.frame.maxY, top, accuracy: 1)
     }
+
+    func testGrowsTheWindowWithThePanel() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "routesEverything")
+        defer { defaults.set(saved, forKey: "routesEverything") }
+        defaults.set(true, forKey: "routesEverything")
+        let model = TunnelModel(
+            socketPath: "/dev/null", executable: URL(fileURLWithPath: "/usr/bin/false"),
+            sessionFile: URL(fileURLWithPath: "/dev/null/missing"), version: "0.1.0")
+        model.service = .ready
+        model.isPaired = true
+        model.status = status(.stopped)
+        let view = NSHostingView(rootView: PanelView(model: model).background(Color(nsColor: .windowBackgroundColor)))
+        view.sizingOptions = []
+        let small = NSHostingView(rootView: PanelView(model: model)).fittingSize.height
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: small), styleMask: .borderless, backing: .buffered,
+            defer: false)
+        window.contentView = view
+        let top = window.frame.maxY
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+
+        defaults.set(false, forKey: "routesEverything")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        let large = NSHostingView(rootView: PanelView(model: model)).fittingSize.height
+        XCTAssertGreaterThan(large, small + 50)
+        XCTAssertEqual(window.frame.height, large, accuracy: 1)
+        XCTAssertEqual(window.frame.maxY, top, accuracy: 1)
+        if let folder = ProcessInfo.processInfo.environment["UNIMAN_SNAPSHOTS"].map({ URL(fileURLWithPath: $0) }) {
+            view.layoutSubtreeIfNeeded()
+            let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: image)
+            try image.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent("grown.png"))
+        }
+    }
 }
