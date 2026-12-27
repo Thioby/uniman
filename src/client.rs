@@ -49,6 +49,8 @@ pub trait Host {
     fn attach(&mut self, plan: &Plan) -> io::Result<RawFd>;
     fn set_mtu(&mut self, mtu: usize);
     fn network_changed(&mut self) -> bool;
+    /// The DNS servers of the network the computer is on, outside the tunnel.
+    fn dns_servers(&mut self) -> Vec<IpAddr>;
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -81,15 +83,21 @@ pub fn run(
     stop: &'static AtomicBool,
 ) -> Result<(), String> {
     let mut backoff = FIRST_BACKOFF;
+    let mut attached: Option<Plan> = None;
     while !stop.load(Ordering::Relaxed) {
         enter(status, "negotiating");
         host.network_changed();
         let uplink = host.uplink();
+        let local_dns = host.dns_servers();
+        if let Some(plan) = &mut attached {
+            keep_local_dns_outside(plan, settings, &local_dns, host);
+        }
         let broker = Broker::through(uplink, &settings.broker_url, stop);
         match negotiate(&broker, uplink, settings, stop) {
             Ok(link) => {
                 let endpoint = link.endpoint;
-                let plan = plan(settings, &link.response);
+                let plan = plan(settings, &link.response, &local_dns);
+                attached = Some(plan.clone());
                 match carry(link, &plan, &settings.routing, host, status, stop) {
                     Exit::Stopped => break,
                     Exit::Failed(reason) => return Err(reason),
@@ -124,7 +132,19 @@ fn wait_for_network(limit: Duration, host: &mut dyn Host, stop: &AtomicBool) {
     }
 }
 
-fn plan(settings: &Settings, response: &ConnectResponse) -> Plan {
+/// The tunnel's routes stay up while reconnecting. When the network's DNS servers change, for example on another Wi-Fi,
+/// they move out of the routes at once: otherwise looking up the broker goes into the dead tunnel and never succeeds.
+fn keep_local_dns_outside(plan: &mut Plan, settings: &Settings, local_dns: &[IpAddr], host: &mut dyn Host) {
+    let networks = settings.routing.networks(&plan.dns, plan.tunnel_ipv6().is_some(), local_dns);
+    if networks != plan.networks {
+        plan.networks = networks;
+        if let Err(error) = host.attach(plan) {
+            log!("cannot update the routes: {error}");
+        }
+    }
+}
+
+fn plan(settings: &Settings, response: &ConnectResponse, local_dns: &[IpAddr]) -> Plan {
     let assigned = response.client_addresses();
     let ipv4 = assigned.iter().find_map(|ip| match ip {
         IpAddr::V4(ip) => Some(*ip),
@@ -138,7 +158,7 @@ fn plan(settings: &Settings, response: &ConnectResponse) -> Plan {
     let wants_dns = matches!(settings.routing, Routing::Full) || !settings.dns_domains.is_empty();
     let dns = if wants_dns { response.dns_addrs.clone().unwrap_or_default() } else { vec![] };
     let mut plan = Plan { ipv4, ipv6, echo_address, networks: vec![], dns, dns_domains: settings.dns_domains.clone() };
-    plan.networks = settings.routing.networks(&plan.dns, plan.tunnel_ipv6().is_some());
+    plan.networks = settings.routing.networks(&plan.dns, plan.tunnel_ipv6().is_some(), local_dns);
     plan
 }
 

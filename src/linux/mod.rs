@@ -3,7 +3,9 @@ pub mod service;
 use crate::client::{Host, Plan};
 use crate::echo::SAFE_MTU;
 use crate::log::log;
-use crate::system::{ip_commands, linux_default_interface_v4, linux_default_interface_v6};
+use crate::system::{
+    ip_commands, linux_default_interface_v4, linux_default_interface_v6, resolv_conf_servers, resolvectl_servers,
+};
 use crate::unix::{
     NetworkWatch, check, clock, execute, execute_each, interface_index, interface_mtu, interface_request,
     open_descriptor, set_interface_mtu,
@@ -19,6 +21,7 @@ use std::num::NonZeroU32;
 use std::os::fd::{AsRawFd, OwnedFd, RawFd};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 pub const FRAME_HEADER: usize = 0;
@@ -90,6 +93,14 @@ impl Host for SystemHost {
             && let Err(error) = set_interface_mtu(&attached.name, mtu)
         {
             log!("cannot set MTU {mtu}: {error}");
+        }
+    }
+
+    fn dns_servers(&mut self) -> Vec<IpAddr> {
+        let interface = self.uplink_name.as_deref().unwrap_or_default();
+        match Command::new("resolvectl").arg("dns").stdin(Stdio::null()).output() {
+            Ok(output) if output.status.success() => resolvectl_servers(&String::from_utf8_lossy(&output.stdout), interface),
+            _ => resolv_conf_servers(&fs::read_to_string("/etc/resolv.conf").unwrap_or_default()),
         }
     }
 
@@ -231,7 +242,7 @@ mod tests {
             ipv4: Some("198.51.100.2".parse().unwrap()),
             ipv6: None,
             echo_address: Some(("fd00:face::2".parse().unwrap(), 120)),
-            networks: Routing::Full.networks(&[], false),
+            networks: Routing::Full.networks(&[], false, &[]),
             dns: vec![],
             dns_domains: vec![],
         };

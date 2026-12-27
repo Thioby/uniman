@@ -1,7 +1,7 @@
 use std::net::IpAddr;
 use uniman::system::{
     Cidr, Routing, interface_commands, ip_commands, is_required_interface_command, linux_default_interface_v4, linux_default_interface_v6,
-    physical_default_interface, route_commands,
+    physical_default_interface, resolv_conf_servers, resolvectl_servers, route_commands, scutil_servers,
 };
 
 fn cidr(text: &str) -> Cidr {
@@ -31,7 +31,7 @@ fn split_routing_only_covers_requested_networks_and_services() {
     let services: Vec<IpAddr> = vec!["192.168.2.1".parse().unwrap()];
     let routing = Routing::Split(vec![cidr("192.168.1.0/24")]);
     assert_eq!(
-        route_commands("utun9", &routing.networks(&services, false)),
+        route_commands("utun9", &routing.networks(&services, false, &[])),
         ["-n add -inet -net 192.168.1.0/24 -interface utun9", "-n add -inet -net 192.168.2.1/32 -interface utun9"]
     );
     assert!(!routing.allows("8.8.8.8".parse().unwrap(), &services));
@@ -40,7 +40,7 @@ fn split_routing_only_covers_requested_networks_and_services() {
 
 #[test]
 fn full_routing_covers_everything_without_looking_like_a_default_route() {
-    let networks = Routing::Full.networks(&[], true);
+    let networks = Routing::Full.networks(&[], true, &[]);
     for address in ["1.1.1.1", "203.0.113.5", "100.64.0.1", "192.168.1.1", "223.255.255.1", "2606:4700::1", "fd00::1"] {
         let address: IpAddr = address.parse().unwrap();
         assert_eq!(networks.iter().filter(|network| network.contains(address)).count(), 1, "{address}");
@@ -49,7 +49,7 @@ fn full_routing_covers_everything_without_looking_like_a_default_route() {
         assert!(!network.contains("0.0.0.0".parse().unwrap()), "{network}");
         assert!(!network.contains("::".parse().unwrap()), "{network}");
     }
-    assert!(!Routing::Full.networks(&[], false).iter().any(|network| network.contains("2606:4700::1".parse().unwrap())));
+    assert!(!Routing::Full.networks(&[], false, &[]).iter().any(|network| network.contains("2606:4700::1".parse().unwrap())));
 }
 
 #[test]
@@ -171,12 +171,69 @@ fn finds_linux_ipv6_default_interface_and_ignores_unreachable_routes() {
 fn private_routing_leaves_public_addresses_and_ipv6_without_a_tunnel_address_outside() {
     use uniman::system::{PRIVATE_IPV4, PRIVATE_IPV6, parsed};
     let routing = Routing::Split([parsed(&PRIVATE_IPV4), parsed(&PRIVATE_IPV6)].concat());
-    let with_ipv6 = routing.networks(&[], true);
+    let with_ipv6 = routing.networks(&[], true, &[]);
     for address in ["10.1.2.3", "172.31.255.1", "192.168.188.1", "fd37:5753::1"] {
         assert!(with_ipv6.iter().any(|network| network.contains(address.parse().unwrap())), "{address}");
     }
     for address in ["8.8.8.8", "172.32.0.1", "100.64.0.1", "2606:4700::1", "fe80::1"] {
         assert!(!with_ipv6.iter().any(|network| network.contains(address.parse().unwrap())), "{address}");
     }
-    assert!(routing.networks(&[], false).iter().all(|network| !network.contains("fd00::1".parse().unwrap())));
+    assert!(routing.networks(&[], false, &[]).iter().all(|network| !network.contains("fd00::1".parse().unwrap())));
+}
+
+fn ips(addresses: &[&str]) -> Vec<IpAddr> {
+    addresses.iter().map(|address| address.parse().unwrap()).collect()
+}
+
+#[test]
+fn takes_one_address_out_of_a_network() {
+    let rest = cidr("10.0.0.0/8").without("10.1.0.53".parse().unwrap());
+    assert_eq!(rest.len(), 24);
+    let covered = |address: &str| rest.iter().filter(|network| network.contains(address.parse().unwrap())).count();
+    assert_eq!(covered("10.1.0.53"), 0);
+    for address in ["10.0.0.0", "10.1.0.52", "10.1.0.54", "10.255.255.255"] {
+        assert_eq!(covered(address), 1, "{address}");
+    }
+    assert_eq!(rest.last(), Some(&cidr("10.1.0.52/32")));
+    assert_eq!(cidr("192.168.0.0/16").without("10.1.0.53".parse().unwrap()), [cidr("192.168.0.0/16")]);
+    let ipv6 = cidr("fd00::/8").without("fd00::53".parse().unwrap());
+    assert_eq!(ipv6.len(), 120);
+    assert!(!ipv6.iter().any(|network| network.contains("fd00::53".parse().unwrap())));
+    assert!(ipv6.iter().any(|network| network.contains("fd12::1".parse().unwrap())));
+}
+
+#[test]
+fn keeps_local_dns_outside_and_console_dns_inside() {
+    use uniman::system::{PRIVATE_IPV4, parsed};
+    let routing = Routing::Split(parsed(&PRIVATE_IPV4));
+    let console_dns = ips(&["192.168.1.53"]);
+    let networks = routing.networks(&console_dns, false, &ips(&["10.1.0.53", "8.8.8.8", "192.168.1.53"]));
+    let routed = |address: &str| networks.iter().any(|network| network.contains(address.parse().unwrap()));
+    assert!(!routed("10.1.0.53"), "local DNS stays outside");
+    assert!(routed("10.1.0.52") && routed("172.16.0.1"));
+    assert!(!routed("8.8.8.8"));
+    assert!(networks.contains(&cidr("192.168.1.53/32")), "console DNS always gets its own route");
+    let full = Routing::Full.networks(&[], false, &ips(&["10.1.0.53"]));
+    assert_eq!(full, Routing::Full.networks(&[], false, &[]), "a full tunnel is unchanged");
+}
+
+#[test]
+fn reads_dns_servers_from_systemd_resolved() {
+    let output = "Global: 1.1.1.1#cloudflare-dns.com\nLink 2 (eth0): 10.1.0.53 [2001:db8::53]:53 fe80::1%eth0\n\
+                  Link 3 (uniman0): 192.168.1.53\nLink 4 (wlan0):\n";
+    assert_eq!(resolvectl_servers(output, "eth0"), ips(&["1.1.1.1", "10.1.0.53", "2001:db8::53"]));
+    assert_eq!(resolvectl_servers(output, "wlan0"), ips(&["1.1.1.1"]));
+    let resolv_conf = "# generated\nnameserver 127.0.0.53\nnameserver 10.1.0.53\noptions edns0\nsearch lan\n";
+    assert_eq!(resolv_conf_servers(resolv_conf), ips(&["10.1.0.53"]));
+}
+
+#[test]
+fn reads_dns_servers_from_scutil() {
+    let output = "DNS configuration\n\nresolver #1\n  search domain[0] : lan\n  nameserver[0] : 10.1.0.53\n\
+                  nameserver[1] : 2001:db8::53\n  if_index : 14 (en0)\n  flags    : Request A records\n\n\
+                  resolver #2\n  domain   : home.arpa\n  nameserver[0] : 192.168.1.53\n  if_index : 31 (utun11)\n\n\
+                  DNS configuration (for scoped queries)\n\nresolver #1\n  nameserver[0] : 10.1.0.53\n\
+                  if_index : 14 (en0)\n  flags    : Scoped\n";
+    assert_eq!(scutil_servers(output, "en0"), ips(&["10.1.0.53", "2001:db8::53"]));
+    assert_eq!(scutil_servers(output, "en1"), ips(&[]));
 }

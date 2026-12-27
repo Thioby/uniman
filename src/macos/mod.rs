@@ -3,7 +3,9 @@ pub mod service;
 use crate::client::{Host, Plan};
 use crate::echo::SAFE_MTU;
 use crate::log::log;
-use crate::system::{interface_commands, is_required_interface_command, physical_default_interface, route_commands};
+use crate::system::{
+    interface_commands, is_required_interface_command, physical_default_interface, route_commands, scutil_servers,
+};
 use crate::unix::{
     NetworkWatch, check, clock, execute, interface_index, interface_mtu, open_descriptor, set_interface_mtu,
 };
@@ -18,7 +20,7 @@ use std::mem::{size_of, zeroed};
 use std::net::IpAddr;
 use std::num::NonZeroU32;
 use std::os::fd::{AsRawFd, OwnedFd, RawFd};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::Duration;
 use system_configuration::dynamic_store::{SCDynamicStore, SCDynamicStoreBuilder};
 
@@ -88,6 +90,12 @@ impl Host for SystemHost {
         {
             log!("cannot set MTU {mtu}: {error}");
         }
+    }
+
+    fn dns_servers(&mut self) -> Vec<IpAddr> {
+        let Some(interface) = &self.uplink_name else { return vec![] };
+        let Ok(output) = Command::new("/usr/sbin/scutil").arg("--dns").stdin(Stdio::null()).output() else { return vec![] };
+        scutil_servers(&String::from_utf8_lossy(&output.stdout), interface)
     }
 
     fn network_changed(&mut self) -> bool {

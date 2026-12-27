@@ -24,6 +24,28 @@ impl Cidr {
         Self { network: ip, prefix: if ip.is_ipv4() { 32 } else { 128 } }
     }
 
+    /// This network without `ip`: the halves left over on the way down to it, or the network itself when it does not
+    /// contain `ip`. Taking one address out of a /8 leaves 24 networks.
+    pub fn without(self, ip: IpAddr) -> Vec<Cidr> {
+        if !self.contains(ip) {
+            return vec![self];
+        }
+        let bits = if ip.is_ipv4() { 32 } else { 128 };
+        (self.prefix + 1..=bits)
+            .map(|prefix| {
+                let network = match ip {
+                    IpAddr::V4(ip) => {
+                        Ipv4Addr::from((u32::from(ip) & mask_v4(prefix)) ^ (1 << (32 - u32::from(prefix)))).into()
+                    }
+                    IpAddr::V6(ip) => {
+                        Ipv6Addr::from((u128::from(ip) & mask_v6(prefix)) ^ (1 << (128 - u32::from(prefix)))).into()
+                    }
+                };
+                Self { network, prefix }
+            })
+            .collect()
+    }
+
     pub fn contains(&self, ip: IpAddr) -> bool {
         match (self.network, ip) {
             (IpAddr::V4(network), IpAddr::V4(ip)) => u32::from(ip) & mask_v4(self.prefix) == u32::from(network),
@@ -96,7 +118,9 @@ pub enum Routing {
 }
 
 impl Routing {
-    pub fn networks(&self, services: &[IpAddr], has_ipv6: bool) -> Vec<Cidr> {
+    /// The networks to route into the tunnel. `services` are the console's DNS servers, `local_dns` the DNS servers of
+    /// the network the computer is on.
+    pub fn networks(&self, services: &[IpAddr], has_ipv6: bool, local_dns: &[IpAddr]) -> Vec<Cidr> {
         match self {
             Self::Full => EVERYTHING_IPV4
                 .iter()
@@ -106,8 +130,15 @@ impl Routing {
             Self::Split(networks) => {
                 let usable = |network: &&Cidr| has_ipv6 || network.network.is_ipv4();
                 let mut all: Vec<Cidr> = networks.iter().filter(usable).copied().collect();
+                // The local DNS servers stay outside, even inside a routed range: the system sends every other lookup
+                // to them, including the ones that find the console again while the tunnel is down.
+                for server in local_dns.iter().filter(|server| !services.contains(server)) {
+                    all = all.into_iter().flat_map(|network| network.without(*server)).collect();
+                }
+                // The console's DNS servers always get their own route, so a local network with the same range as
+                // home does not catch them.
                 for service in services.iter().filter(|service| service.is_ipv4() || has_ipv6) {
-                    if !all.iter().any(|network| network.contains(*service)) {
+                    if !all.contains(&Cidr::host(*service)) {
                         all.push(Cidr::host(*service));
                     }
                 }
@@ -168,6 +199,53 @@ pub fn interface_commands(
 /// logged instead, so the tunnel goes on with IPv4.
 pub fn is_required_interface_command(command: &str) -> bool {
     !command.contains(" inet6 ")
+}
+
+/// The DNS servers systemd-resolved uses globally and on `interface`, from `resolvectl dns`.
+pub fn resolvectl_servers(output: &str, interface: &str) -> Vec<IpAddr> {
+    let link = format!("({interface}):");
+    let lists = output.lines().filter_map(|line| {
+        let line = line.trim();
+        line.strip_prefix("Global:").or_else(|| line.strip_prefix("Link ")?.split_once(&link).map(|(_, rest)| rest))
+    });
+    unique(lists.flat_map(str::split_whitespace).filter_map(server_address))
+}
+
+/// The name servers in resolv.conf, without local stubs like systemd-resolved's 127.0.0.53.
+pub fn resolv_conf_servers(text: &str) -> Vec<IpAddr> {
+    let servers = text.lines().filter_map(|line| line.trim().strip_prefix("nameserver")?.split_whitespace().next());
+    unique(servers.filter_map(server_address).filter(|server| !server.is_loopback()))
+}
+
+/// The name servers macOS uses on `interface`, from `scutil --dns`.
+pub fn scutil_servers(output: &str, interface: &str) -> Vec<IpAddr> {
+    let suffix = format!("({interface})");
+    let mut servers = vec![];
+    for resolver in output.split("\n\n") {
+        let fields: Vec<(&str, &str)> =
+            resolver.lines().filter_map(|line| line.split_once(" : ")).map(|(key, value)| (key.trim(), value)).collect();
+        if fields.iter().any(|(key, value)| *key == "if_index" && value.trim().ends_with(&suffix)) {
+            let named = fields.iter().filter(|(key, _)| key.starts_with("nameserver["));
+            servers.extend(named.filter_map(|(_, value)| server_address(value.trim())));
+        }
+    }
+    unique(servers.into_iter())
+}
+
+/// A DNS server as the tools print it, possibly with a port or a `#name` for DNS over TLS.
+fn server_address(text: &str) -> Option<IpAddr> {
+    let text = text.split('#').next()?;
+    text.parse().ok().or_else(|| text.parse::<std::net::SocketAddr>().ok().map(|address| address.ip()))
+}
+
+fn unique(addresses: impl Iterator<Item = IpAddr>) -> Vec<IpAddr> {
+    let mut all: Vec<IpAddr> = vec![];
+    for address in addresses {
+        if !all.contains(&address) {
+            all.push(address);
+        }
+    }
+    all
 }
 
 pub fn physical_default_interface(routing_table: &str) -> Option<String> {
