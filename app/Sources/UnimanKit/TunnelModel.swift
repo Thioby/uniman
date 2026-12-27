@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 public final class TunnelModel: ObservableObject {
     enum Service: Equatable {
-        case unknown, missing, forbidden, outdated, ready
+        case unknown, missing, forbidden, outdated, rebuilt, ready
     }
 
     @Published var service = Service.unknown
@@ -60,10 +60,11 @@ public final class TunnelModel: ObservableObject {
         }
     }
 
-    /// A service from another build counts as outdated even when it reports the same version.
+    /// A service of the same version from another build still works, so it is `rebuilt`, not `outdated`:
+    /// the panel offers the update next to the tunnel.
     nonisolated static func service(for status: TunnelStatus, version: String, build: String?) -> Service {
-        let isSameBuild = build == nil || status.build == build
-        return status.version == version && isSameBuild ? .ready : .outdated
+        if status.version != version { return .outdated }
+        return build == nil || status.build == build ? .ready : .rebuilt
     }
 
     /// Matches `uniman::fingerprint`: the first 16 bytes of the binary's SHA-256, in hex.

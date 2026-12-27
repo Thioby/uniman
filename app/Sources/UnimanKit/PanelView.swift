@@ -17,6 +17,7 @@ public struct PanelView: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             content
+            if model.service == .rebuilt { rebuilt }
             if let problem = model.problem ?? model.status?.lastError {
                 Label(problem, systemImage: "exclamationmark.triangle.fill")
                     .font(.callout)
@@ -55,9 +56,20 @@ public struct PanelView: View {
             step(localized("The service version doesn’t match the app."), localized("Update Service"))
         case .forbidden:
             Text(localized("This account isn’t an administrator, so it can’t control the tunnel.")).font(.callout)
-        case .ready:
+        case .ready, .rebuilt:
             if model.isPaired || isActive { connection } else { pairing }
         }
+    }
+
+    private var rebuilt: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(localized("The app comes with another build of the service.")).foregroundStyle(.secondary)
+            Button(localized("Update Service")) { model.installService() }
+                .buttonStyle(.link)
+                .disabled(model.isBusy)
+        }
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func step(_ explanation: String, _ action: String) -> some View {
@@ -152,7 +164,7 @@ public struct PanelView: View {
 
     private var footer: some View {
         HStack {
-            if model.isPaired && !isActive && model.service == .ready {
+            if model.isPaired && !isActive && [.ready, .rebuilt].contains(model.service) {
                 if isForgetting {
                     Button(localized("Remove – you’ll need a new invite")) {
                         model.forgetPairing()

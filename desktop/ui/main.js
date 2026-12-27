@@ -33,7 +33,7 @@ function render() {
   const { service, status, is_paired: isPaired } = snapshot;
   const state = status?.state;
   const isActive = Boolean(state) && state !== "stopped" && state !== "failed";
-  const isReady = service === "ready";
+  const isReady = service === "ready" || service === "rebuilt";
   const hasTunnel = state === "connected" || state === "recovering";
 
   document.body.dataset.look = ["connected", "failed"].includes(state) ? state : isActive ? "busy" : "idle";
@@ -50,6 +50,7 @@ function render() {
   show("connection", isReady && isActive);
   show("selection", !preferences.routesEverything);
   show("details", hasTunnel);
+  show("rebuilt", service === "rebuilt");
 
   if (hasTunnel) {
     element("address").textContent = status.address ?? "–";
@@ -66,7 +67,7 @@ function render() {
   element("problem").textContent = message ?? "";
   show("problem", Boolean(message));
 
-  for (const button of document.querySelectorAll(".primary")) button.disabled = isBusy;
+  for (const button of document.querySelectorAll(".primary, #rebuilt-button")) button.disabled = isBusy;
   element("pairing").querySelector("button").disabled = isBusy || !element("invite").value.trim();
   element("choice").querySelector("button").disabled =
     isBusy || (!preferences.routesEverything && !/[^\s,]/.test(preferences.networks));
@@ -125,6 +126,7 @@ element("choice").addEventListener("submit", (event) => {
 });
 element("disconnect").addEventListener("click", () => perform("disconnect"));
 element("install-button").addEventListener("click", () => perform("install_service"));
+element("rebuilt-button").addEventListener("click", () => perform("install_service"));
 element("quit").addEventListener("click", () => invoke("quit"));
 element("forget").addEventListener("click", () => { isForgetting = true; render(); });
 element("cancel-forget").addEventListener("click", () => { isForgetting = false; render(); });

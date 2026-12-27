@@ -45,6 +45,11 @@ final class PanelSnapshotTests: XCTestCase {
                 $0.status = self.dualStackStatus
                 $0.traffic = self.traffic
             }),
+            ("9-connected-rebuilt", {
+                $0.service = .rebuilt
+                $0.isPaired = true
+                $0.status = self.status(.connected)
+            }),
             ("7-ready-with-history", {
                 $0.service = .ready
                 $0.isPaired = true

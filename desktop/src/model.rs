@@ -8,17 +8,18 @@ pub enum Service {
     Missing,
     Forbidden,
     Outdated,
+    Rebuilt,
     Ready,
 }
 
 impl Service {
-    /// `build` is the fingerprint of the bundled uniman: a service from another build is outdated even at the same version.
+    /// `build` is the fingerprint of the bundled uniman. A service of the same version from another build still works,
+    /// so it is `Rebuilt`, not `Outdated`: the app offers the update next to the tunnel.
     pub fn from_answer(answer: &io::Result<Value>, build: Option<&str>) -> Self {
         match answer {
-            Ok(status) if status["version"] == uniman::VERSION && build.is_none_or(|build| status["build"] == build) => {
-                Self::Ready
-            }
-            Ok(_) => Self::Outdated,
+            Ok(status) if status["version"] != uniman::VERSION => Self::Outdated,
+            Ok(status) if build.is_some_and(|build| status["build"] != build) => Self::Rebuilt,
+            Ok(_) => Self::Ready,
             Err(error) if error.kind() == ErrorKind::PermissionDenied => Self::Forbidden,
             Err(_) => Self::Missing,
         }
@@ -96,11 +97,13 @@ mod tests {
     }
 
     #[test]
-    fn service_from_another_build_is_outdated() {
+    fn service_from_another_build_is_rebuilt() {
         let running = |build: Value| Ok(serde_json::json!({"version": uniman::VERSION, "build": build}));
         assert_eq!(Service::from_answer(&running("ab".into()), Some("ab")), Service::Ready);
-        assert_eq!(Service::from_answer(&running("cd".into()), Some("ab")), Service::Outdated);
-        assert_eq!(Service::from_answer(&running(Value::Null), Some("ab")), Service::Outdated);
+        assert_eq!(Service::from_answer(&running("cd".into()), Some("ab")), Service::Rebuilt);
+        assert_eq!(Service::from_answer(&running(Value::Null), Some("ab")), Service::Rebuilt);
+        let older = Ok(serde_json::json!({"version": "0.0.1", "build": "cd"}));
+        assert_eq!(Service::from_answer(&older, Some("ab")), Service::Outdated);
     }
 
     #[test]

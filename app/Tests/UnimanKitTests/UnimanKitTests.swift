@@ -16,15 +16,16 @@ final class TunnelStatusTests: XCTestCase {
         XCTAssertNil(status.build)
     }
 
-    func testServiceFromAnotherBuildIsOutdated() throws {
+    func testServiceFromAnotherBuildIsRebuilt() throws {
         let status = { (build: String?) in
             try TunnelStatus.decode(Data(#"{"version":"0.1.4","state":"stopped","mtu":0,"received_bytes":0,"sent_bytes":0,"build":\#(build.map { "\"\($0)\"" } ?? "null")}"#.utf8))
         }
         XCTAssertEqual(TunnelModel.service(for: try status("ab"), version: "0.1.4", build: "ab"), .ready)
-        XCTAssertEqual(TunnelModel.service(for: try status("cd"), version: "0.1.4", build: "ab"), .outdated)
-        XCTAssertEqual(TunnelModel.service(for: try status(nil), version: "0.1.4", build: "ab"), .outdated)
+        XCTAssertEqual(TunnelModel.service(for: try status("cd"), version: "0.1.4", build: "ab"), .rebuilt)
+        XCTAssertEqual(TunnelModel.service(for: try status(nil), version: "0.1.4", build: "ab"), .rebuilt)
         XCTAssertEqual(TunnelModel.service(for: try status("ab"), version: "0.1.5", build: "ab"), .outdated)
         XCTAssertEqual(TunnelModel.service(for: try status(nil), version: "0.1.4", build: nil), .ready)
+        XCTAssertEqual(TunnelModel.service(for: try status("cd"), version: "0.1.5", build: "ab"), .outdated)
     }
 
     func testFingerprintMatchesTheServiceFormat() throws {

@@ -72,6 +72,8 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; }
 dt { color: var(--secondary); }
 dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; user-select: text; cursor: text; }
 
+.notice { display: grid; justify-items: start; gap: 2px; color: var(--secondary); font-size: 13px; }
+.link:disabled { opacity: .45; text-decoration: none; }
 #problem { color: var(--orange); overflow-wrap: anywhere; user-select: text; }
 footer { display: flex; gap: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 #quit { margin-left: auto; }
