@@ -28,6 +28,7 @@ public struct PanelView: View {
         }
         .padding(16)
         .frame(width: 320)
+        .background(WindowFitter())
     }
 
     private var header: some View {
@@ -133,7 +134,13 @@ public struct PanelView: View {
     private func row(_ name: String, _ value: String) -> some View {
         GridRow {
             Text(name).foregroundStyle(.secondary)
-            Text(value).monospacedDigit().textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+            Text(value)
+                .monospacedDigit()
+                .textSelection(.enabled)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -259,5 +266,35 @@ enum AccentContrast {
         }
         return 0.2126 * linear(srgb.redComponent) + 0.7152 * linear(srgb.greenComponent)
             + 0.0722 * linear(srgb.blueComponent)
+    }
+}
+
+/// A menu bar window keeps the size it first measured, which leaves empty bands when the panel shrinks
+/// and clips it when it grows. This sits behind the panel, so its size is the panel's, and fits the window to it.
+private struct WindowFitter: NSViewRepresentable {
+    func makeNSView(context: Context) -> FittingView { FittingView() }
+    func updateNSView(_ view: FittingView, context: Context) {}
+}
+
+private final class FittingView: NSView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        fitWindow()
+    }
+
+    override func layout() {
+        super.layout()
+        fitWindow()
+    }
+
+    private func fitWindow() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window, bounds.height > 0 else { return }
+            let current = window.contentRect(forFrameRect: window.frame).size
+            guard abs(current.height - bounds.height) > 0.5 || abs(current.width - bounds.width) > 0.5 else { return }
+            var frame = window.frameRect(forContentRect: NSRect(origin: window.frame.origin, size: bounds.size))
+            frame.origin.y = window.frame.maxY - frame.height
+            window.setFrame(frame, display: true, animate: false)
+        }
     }
 }
