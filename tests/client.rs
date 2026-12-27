@@ -464,6 +464,18 @@ fn picks_up_a_dns_server_that_arrives_after_the_network_change() {
 }
 
 #[test]
+fn fails_when_only_ipv6_networks_are_selected_and_the_console_assigns_no_ipv6() {
+    let scenario = start_with(Routing::Split(vec!["fd00::/8".parse().unwrap()]), json!({"tunnel_addr": null}));
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !scenario.client.is_finished() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let error = scenario.client.join().unwrap().unwrap_err();
+    assert!(error.contains("no IPv6 address"), "{error}");
+    assert!(scenario.plans.lock().unwrap().is_empty(), "no tunnel without routes");
+}
+
+#[test]
 fn routes_ipv6_through_an_assigned_ipv6_address() {
     let scenario = start_with(Routing::Full, json!({"client_ip": "192.168.2.2/32,fd00:2::2/128", "tunnel_addr": null}));
     scenario.wait_connected();

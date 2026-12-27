@@ -75,6 +75,7 @@ impl Status {
     }
 }
 
+const NO_IPV6: &str = "the console assigned no IPv6 address, so the selected IPv6 networks cannot be reached";
 const FIRST_BACKOFF: Duration = Duration::from_secs(2);
 const LONGEST_BACKOFF: Duration = Duration::from_secs(30);
 
@@ -99,6 +100,11 @@ pub fn run(
             Ok(link) => {
                 let endpoint = link.endpoint;
                 let mut plan = plan(settings, &link.response, &local_dns);
+                match settings.routing.missing_ipv6(plan.tunnel_ipv6().is_some()) {
+                    (_, true) => return Err(NO_IPV6.into()),
+                    (0, false) => {}
+                    (missing, false) => log!("{missing} IPv6 networks left out: the console assigned no IPv6 address"),
+                }
                 let exit = carry(link, &mut plan, &settings.routing, host, status, stop);
                 attached = Some(plan);
                 match exit {

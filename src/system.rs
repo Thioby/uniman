@@ -147,6 +147,17 @@ impl Routing {
         }
     }
 
+    /// The requested IPv6 networks that a tunnel without an IPv6 address leaves out, and whether that is all of them.
+    pub fn missing_ipv6(&self, has_ipv6: bool) -> (usize, bool) {
+        match self {
+            Self::Split(networks) if !has_ipv6 => {
+                let missing = networks.iter().filter(|network| network.network.is_ipv6()).count();
+                (missing, missing > 0 && missing == networks.len())
+            }
+            _ => (0, false),
+        }
+    }
+
     pub fn allows(&self, ip: IpAddr, services: &[IpAddr]) -> bool {
         match self {
             Self::Full => true,

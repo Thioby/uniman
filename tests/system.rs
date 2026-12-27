@@ -257,3 +257,13 @@ fn leaves_dns_servers_in_the_own_subnet_alone() {
     let subnets = [cidr("192.168.178.0/24"), cidr("fe80::/64")];
     assert_eq!(off_link(ips(&["192.168.178.1", "10.1.0.53", "fe80::1", "fd00::53"]), &subnets), ips(&["10.1.0.53", "fd00::53"]));
 }
+
+#[test]
+fn notices_requested_ipv6_networks_without_an_ipv6_tunnel() {
+    let only_ipv6 = Routing::Split(vec![cidr("fd00::/8")]);
+    assert_eq!(only_ipv6.missing_ipv6(false), (1, true));
+    assert_eq!(only_ipv6.missing_ipv6(true), (0, false));
+    let both = Routing::Split(vec![cidr("10.0.0.0/8"), cidr("fd00::/8")]);
+    assert_eq!(both.missing_ipv6(false), (1, false));
+    assert_eq!(Routing::Full.missing_ipv6(false), (0, false));
+}
