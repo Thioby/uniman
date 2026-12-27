@@ -15,7 +15,7 @@ let isForgetting = false;
 
 const saved = JSON.parse(localStorage.getItem("preferences") ?? "null");
 const preferences = {
-  routesEverything: false, networks: "192.168.1.0/24", domains: "", privateIPv4: false, privateIPv6: false, ...saved,
+  routesEverything: false, networks: "", domains: "", privateIPv4: false, privateIPv6: false, ...saved,
 };
 
 function size(bytes) {

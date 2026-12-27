@@ -4,7 +4,7 @@ import SwiftUI
 public struct PanelView: View {
     @ObservedObject var model: TunnelModel
     @AppStorage("routesEverything") private var routesEverything = false
-    @AppStorage("networks") private var networks = "192.168.1.0/24"
+    @AppStorage("networks") private var networks = ""
     @AppStorage("domains") private var domains = ""
     @AppStorage("privateIPv4") private var privateIPv4 = false
     @AppStorage("privateIPv6") private var privateIPv6 = false
