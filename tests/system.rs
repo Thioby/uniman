@@ -1,6 +1,6 @@
 use std::net::IpAddr;
 use uniman::system::{
-    Cidr, Routing, interface_commands, ip_commands, linux_default_interface_v4, linux_default_interface_v6,
+    Cidr, Routing, interface_commands, ip_commands, is_required_interface_command, linux_default_interface_v4, linux_default_interface_v6,
     physical_default_interface, route_commands,
 };
 
@@ -86,6 +86,19 @@ fn configures_assigned_ipv6_address_once() {
             "-6 address add fd00::2/120 dev uniman0 nodad",
         ]
     );
+}
+
+#[test]
+fn only_ipv6_addresses_are_optional_on_the_interface() {
+    let commands = interface_commands(
+        "utun9",
+        Some("192.168.2.2".parse().unwrap()),
+        Some("fd00:2::2".parse().unwrap()),
+        Some(("fd00::2".parse().unwrap(), 120)),
+        1280,
+    );
+    let required: Vec<bool> = commands.iter().map(|command| is_required_interface_command(command)).collect();
+    assert_eq!(required, [true, true, false, false], "{commands:?}");
 }
 
 #[test]

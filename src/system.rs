@@ -152,6 +152,12 @@ pub fn interface_commands(
     commands
 }
 
+/// Whether the tunnel cannot work without this `interface_commands` step. An IPv6 address that fails is
+/// logged instead, so the tunnel goes on with IPv4.
+pub fn is_required_interface_command(command: &str) -> bool {
+    !command.contains(" inet6 ")
+}
+
 pub fn physical_default_interface(routing_table: &str) -> Option<String> {
     routing_table.lines().find_map(|line| {
         let mut columns = line.split_whitespace();
