@@ -4,8 +4,10 @@ import SwiftUI
 public struct PanelView: View {
     @ObservedObject var model: TunnelModel
     @AppStorage("routesEverything") private var routesEverything = false
-    @AppStorage("networks") private var networks = "192.168.1.0/24"
+    @AppStorage("networks") private var networks = ""
     @AppStorage("domains") private var domains = ""
+    @AppStorage("privateIPv4") private var privateIPv4 = false
+    @AppStorage("privateIPv6") private var privateIPv6 = false
     @State private var invite = ""
     @State private var isForgetting = false
 
@@ -103,6 +105,14 @@ public struct PanelView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             if !routesEverything {
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle(localized("Private IPv4 Networks"), isOn: $privateIPv4)
+                    Text(String("10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16")).font(.caption2).foregroundStyle(.secondary)
+                        .padding(.leading, 20)
+                    Toggle(localized("Private IPv6 Networks"), isOn: $privateIPv6)
+                    Text(String("fd00::/8")).font(.caption2).foregroundStyle(.secondary).padding(.leading, 20)
+                }
+                .toggleStyle(.checkbox)
                 field(localized("Networks"), "192.168.1.0/24, fd00::/64", $networks,
                       hint: localized("Separate several networks with commas"))
                 field(localized("DNS Domains (Optional)"), "home.arpa", $domains)
@@ -188,7 +198,9 @@ public struct PanelView: View {
     }
 
     private var preferences: ConnectionPreferences {
-        ConnectionPreferences(routesEverything: routesEverything, networks: networks, domains: domains)
+        ConnectionPreferences(
+            routesEverything: routesEverything, networks: networks, domains: domains,
+            privateIPv4: privateIPv4, privateIPv6: privateIPv6)
     }
 
     private var isActive: Bool { model.status?.state.isActive == true }

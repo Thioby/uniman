@@ -1,4 +1,4 @@
-use crate::system::is_tunnel_name;
+use crate::system::{Cidr, is_tunnel_name};
 use serde::{Deserialize, Serialize};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
@@ -70,16 +70,8 @@ pub fn local_addresses() -> Vec<IpAddr> {
             if !is_up || is_tunnel || interface.ifa_addr.is_null() {
                 continue;
             }
-            let ip: IpAddr = match i32::from((*interface.ifa_addr).sa_family) {
-                libc::AF_INET => {
-                    let address = &*interface.ifa_addr.cast::<libc::sockaddr_in>();
-                    Ipv4Addr::from(u32::from_be(address.sin_addr.s_addr)).into()
-                }
-                libc::AF_INET6 => {
-                    Ipv6Addr::from((*interface.ifa_addr.cast::<libc::sockaddr_in6>()).sin6_addr.s6_addr).into()
-                }
-                _ => continue,
-            };
+            let family = i32::from((*interface.ifa_addr).sa_family);
+            let Some(ip) = socket_ip(interface.ifa_addr, family) else { continue };
             if is_advertisable(ip) && !addresses.contains(&ip) {
                 addresses.push(ip);
             }
@@ -87,4 +79,55 @@ pub fn local_addresses() -> Vec<IpAddr> {
         libc::freeifaddrs(head);
     }
     addresses
+}
+
+/// The networks `name` is directly attached to: each of its addresses with its netmask.
+pub fn interface_networks(name: &str) -> Vec<Cidr> {
+    let mut networks = vec![];
+    unsafe {
+        let mut head = std::ptr::null_mut();
+        if libc::getifaddrs(&mut head) != 0 {
+            return networks;
+        }
+        let mut entry = head;
+        while !entry.is_null() {
+            let interface = &*entry;
+            entry = interface.ifa_next;
+            if interface.ifa_addr.is_null()
+                || interface.ifa_netmask.is_null()
+                || std::ffi::CStr::from_ptr(interface.ifa_name).to_string_lossy() != name
+            {
+                continue;
+            }
+            // macOS leaves the family of IPv4 netmasks unset, so the address's family applies to both.
+            let family = i32::from((*interface.ifa_addr).sa_family);
+            let (Some(ip), Some(mask)) = (socket_ip(interface.ifa_addr, family), socket_ip(interface.ifa_netmask, family))
+            else {
+                continue;
+            };
+            let prefix = match mask {
+                IpAddr::V4(mask) => u32::from(mask).count_ones(),
+                IpAddr::V6(mask) => u128::from(mask).count_ones(),
+            };
+            if let Ok(network) = Cidr::new(ip, prefix as u8)
+                && !networks.contains(&network)
+            {
+                networks.push(network);
+            }
+        }
+        libc::freeifaddrs(head);
+    }
+    networks
+}
+
+/// # Safety
+/// `address` must point to a `sockaddr_in` for `AF_INET` or a `sockaddr_in6` for `AF_INET6`.
+unsafe fn socket_ip(address: *const libc::sockaddr, family: i32) -> Option<IpAddr> {
+    unsafe {
+        match family {
+            libc::AF_INET => Some(Ipv4Addr::from(u32::from_be((*address.cast::<libc::sockaddr_in>()).sin_addr.s_addr)).into()),
+            libc::AF_INET6 => Some(Ipv6Addr::from((*address.cast::<libc::sockaddr_in6>()).sin6_addr.s6_addr).into()),
+            _ => None,
+        }
+    }
 }

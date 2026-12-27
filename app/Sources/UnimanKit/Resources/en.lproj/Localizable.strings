@@ -12,6 +12,8 @@
 "Selected Networks" = "Selected Networks";
 "All Traffic" = "All Traffic";
 "Networks" = "Networks";
+"Private IPv4 Networks" = "Private IPv4 Networks";
+"Private IPv6 Networks" = "Private IPv6 Networks";
 "Separate several networks with commas" = "Separate several networks with commas";
 "DNS Domains (Optional)" = "DNS Domains (Optional)";
 "Connect" = "Connect";

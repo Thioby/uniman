@@ -56,3 +56,16 @@ fn service_commands_take_no_arguments() {
     assert!(matches!(parsed("uninstall"), Ok(Command::Uninstall)));
     assert!(parsed("install here").is_err());
 }
+
+#[test]
+fn private_networks_combine_with_routes() {
+    let line = "up --private-ipv4 --private-ipv6 --route 100.64.0.0/10 --dns home.arpa";
+    let Ok(Command::Up(options)) = parsed(line) else { panic!() };
+    let Routing::Split(networks) = options.routing else { panic!() };
+    let names: Vec<String> = networks.iter().map(ToString::to_string).collect();
+    assert_eq!(names, ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fd00::/8", "100.64.0.0/10"]);
+    let Ok(Command::Up(options)) = parsed("up --private-ipv6") else { panic!() };
+    let Routing::Split(networks) = options.routing else { panic!() };
+    assert_eq!(networks.iter().map(ToString::to_string).collect::<Vec<_>>(), ["fd00::/8"]);
+    assert!(parsed("down --private-ipv4").is_err());
+}

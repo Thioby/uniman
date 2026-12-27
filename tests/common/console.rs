@@ -12,6 +12,7 @@ use uniman::stun::{Class, Message, binding_request, binding_success};
 pub struct ConsoleState {
     pub is_silent: AtomicBool,
     pub is_unreachable: AtomicBool,
+    pub is_broker_down: AtomicBool,
     pub should_roam: AtomicBool,
     pub answered_nominations: AtomicUsize,
     pub connections: AtomicUsize,

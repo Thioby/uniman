@@ -1,4 +1,4 @@
-use crate::client::{Host, Plan, Status, enter};
+use crate::client::{Host, Plan, Status, enter, keep_local_dns_outside};
 use crate::echo::{Echo, Endpoint, SAFE_MTU, Verdict};
 use crate::negotiation::{Link, Responder};
 use crate::platform::FRAME_HEADER;
@@ -19,6 +19,9 @@ const HANDSHAKE_RETRY_MS: u64 = 2_000;
 const ROAM_LIMIT_MS: u64 = 4_000;
 const RECOVERY_LIMIT_MS: u64 = 30_000;
 const RECENT_TRAFFIC_MS: u64 = 15_000;
+/// How often the network's DNS servers are read again while connected. DHCP often hands them out a moment after the
+/// network change, and a renewal can change them without one.
+const DNS_CHECK_MS: u64 = 5_000;
 const SILENCE_LIMIT_MS: u64 = 180_000;
 const PACKETS_PER_TURN: usize = 128;
 const BUFFER: usize = 65_536;
@@ -49,15 +52,16 @@ struct Dataplane<'a> {
     reported_bytes: (u64, u64),
     search: Option<Search>,
     last_authentic: u64,
+    dns_check_due: u64,
     routing: &'a Routing,
-    services: &'a [IpAddr],
+    services: Vec<IpAddr>,
     started: Instant,
     output: Box<[u8]>,
 }
 
 pub fn carry(
     link: Link,
-    plan: &Plan,
+    plan: &mut Plan,
     routing: &Routing,
     host: &mut dyn Host,
     status: &Mutex<Status>,
@@ -83,8 +87,9 @@ pub fn carry(
         reported_bytes: (0, 0),
         search: Some(Search { deadline: HANDSHAKE_LIMIT_MS, next_handshake: 0 }),
         last_authentic: 0,
+        dns_check_due: DNS_CHECK_MS,
         routing,
-        services: &plan.dns,
+        services: plan.dns.clone(),
         started: Instant::now(),
         output: vec![0; BUFFER].into(),
     };
@@ -96,6 +101,11 @@ pub fn carry(
             next_tick = now + TICK_MS;
             if let Err(exit) = plane.tick(now, host) {
                 return exit;
+            }
+            if plane.device.is_some() && now >= plane.dns_check_due {
+                plane.dns_check_due = now + DNS_CHECK_MS;
+                let local_dns = host.dns_servers();
+                keep_local_dns_outside(plan, routing, &local_dns, host);
             }
             plane.report(status, plan);
         }
@@ -142,6 +152,7 @@ impl Dataplane<'_> {
     fn tick(&mut self, now: u64, host: &mut dyn Host) -> Result<(), Exit> {
         if host.network_changed() {
             self.sockets.pin(host.uplink());
+            self.dns_check_due = now;
             if self.device.is_some() {
                 self.begin_search(now, ROAM_LIMIT_MS);
             }
@@ -290,7 +301,7 @@ impl Dataplane<'_> {
             return;
         }
         if let Some(device) = self.device
-            && self.routing.allows(source, self.services)
+            && self.routing.allows(source, &self.services)
         {
             frame[..FRAME_HEADER].copy_from_slice(&(family as u32).to_be_bytes()[..FRAME_HEADER]);
             unsafe { libc::write(device, frame.as_ptr().cast(), frame.len()) };

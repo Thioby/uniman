@@ -49,6 +49,10 @@ pub trait Host {
     fn attach(&mut self, plan: &Plan) -> io::Result<RawFd>;
     fn set_mtu(&mut self, mtu: usize);
     fn network_changed(&mut self) -> bool;
+    /// The DNS servers of the network the computer is on that lie outside its own subnet.
+    fn dns_servers(&mut self) -> Vec<IpAddr>;
+    /// Changes only the routes of the attached tunnel to `plan`'s, adding before removing, and keeps the interface.
+    fn update_routes(&mut self, plan: &Plan) -> io::Result<()>;
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -71,6 +75,7 @@ impl Status {
     }
 }
 
+const NO_IPV6: &str = "the console assigned no IPv6 address, so the selected IPv6 networks cannot be reached";
 const FIRST_BACKOFF: Duration = Duration::from_secs(2);
 const LONGEST_BACKOFF: Duration = Duration::from_secs(30);
 
@@ -81,16 +86,28 @@ pub fn run(
     stop: &'static AtomicBool,
 ) -> Result<(), String> {
     let mut backoff = FIRST_BACKOFF;
+    let mut attached: Option<Plan> = None;
     while !stop.load(Ordering::Relaxed) {
         enter(status, "negotiating");
         host.network_changed();
         let uplink = host.uplink();
+        let local_dns = host.dns_servers();
+        if let Some(plan) = &mut attached {
+            keep_local_dns_outside(plan, &settings.routing, &local_dns, host);
+        }
         let broker = Broker::through(uplink, &settings.broker_url, stop);
         match negotiate(&broker, uplink, settings, stop) {
             Ok(link) => {
                 let endpoint = link.endpoint;
-                let plan = plan(settings, &link.response);
-                match carry(link, &plan, &settings.routing, host, status, stop) {
+                let mut plan = plan(settings, &link.response, &local_dns);
+                match settings.routing.missing_ipv6(plan.tunnel_ipv6().is_some()) {
+                    (_, true) => return Err(NO_IPV6.into()),
+                    (0, false) => {}
+                    (missing, false) => log!("{missing} IPv6 networks left out: the console assigned no IPv6 address"),
+                }
+                let exit = carry(link, &mut plan, &settings.routing, host, status, stop);
+                attached = Some(plan);
+                match exit {
                     Exit::Stopped => break,
                     Exit::Failed(reason) => return Err(reason),
                     Exit::Lost => {
@@ -124,7 +141,21 @@ fn wait_for_network(limit: Duration, host: &mut dyn Host, stop: &AtomicBool) {
     }
 }
 
-fn plan(settings: &Settings, response: &ConnectResponse) -> Plan {
+/// Moves the network's DNS servers out of the tunnel's routes when they changed, for example on another Wi-Fi or a
+/// plugged-in cable. Otherwise every lookup goes into the tunnel, and while reconnecting, so does the broker's.
+pub(crate) fn keep_local_dns_outside(plan: &mut Plan, routing: &Routing, local_dns: &[IpAddr], host: &mut dyn Host) {
+    let networks = routing.networks(&plan.dns, plan.tunnel_ipv6().is_some(), local_dns);
+    if networks == plan.networks {
+        return;
+    }
+    let updated = Plan { networks, ..plan.clone() };
+    match host.update_routes(&updated) {
+        Ok(()) => *plan = updated,
+        Err(error) => log!("cannot update the routes: {error}"),
+    }
+}
+
+fn plan(settings: &Settings, response: &ConnectResponse, local_dns: &[IpAddr]) -> Plan {
     let assigned = response.client_addresses();
     let ipv4 = assigned.iter().find_map(|ip| match ip {
         IpAddr::V4(ip) => Some(*ip),
@@ -138,7 +169,7 @@ fn plan(settings: &Settings, response: &ConnectResponse) -> Plan {
     let wants_dns = matches!(settings.routing, Routing::Full) || !settings.dns_domains.is_empty();
     let dns = if wants_dns { response.dns_addrs.clone().unwrap_or_default() } else { vec![] };
     let mut plan = Plan { ipv4, ipv6, echo_address, networks: vec![], dns, dns_domains: settings.dns_domains.clone() };
-    plan.networks = settings.routing.networks(&plan.dns, plan.tunnel_ipv6().is_some());
+    plan.networks = settings.routing.networks(&plan.dns, plan.tunnel_ipv6().is_some(), local_dns);
     plan
 }
 

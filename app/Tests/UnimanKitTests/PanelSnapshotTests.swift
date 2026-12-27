@@ -6,6 +6,7 @@ import XCTest
 final class PanelSnapshotTests: XCTestCase {
     func testRendersEveryState() throws {
         let folder = ProcessInfo.processInfo.environment["UNIMAN_SNAPSHOTS"].map { URL(fileURLWithPath: $0) }
+        defer { ["privateIPv4", "networks"].forEach(UserDefaults.standard.removeObject(forKey:)) }
         for (name, prepare) in states {
             let model = TunnelModel(
                 socketPath: "/dev/null", executable: URL(fileURLWithPath: "/usr/bin/false"),
@@ -60,6 +61,13 @@ final class PanelSnapshotTests: XCTestCase {
                 $0.service = .ready
                 $0.isPaired = true
                 $0.status = self.status(.failed, "access refused: TELEPORT_CLIENT_NOT_FOUND; pair again or check the console")
+            }),
+            ("9-ready-private", {
+                UserDefaults.standard.set(true, forKey: "privateIPv4")
+                UserDefaults.standard.set("", forKey: "networks")
+                $0.service = .ready
+                $0.isPaired = true
+                $0.status = self.status(.stopped)
             }),
         ]
     }

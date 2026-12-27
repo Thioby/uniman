@@ -40,6 +40,10 @@
       <label><input type="radio" name="traffic" value="everything"><span data-text="all_traffic"></span></label>
     </div>
     <div id="selection">
+      <label class="check"><input type="checkbox" id="privateIPv4"><span data-text="private_ipv4"></span></label>
+      <small class="caption hint indented">10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16</small>
+      <label class="check"><input type="checkbox" id="privateIPv6"><span data-text="private_ipv6"></span></label>
+      <small class="caption hint indented">fd00::/8</small>
       <label class="caption" for="networks" data-text="networks"></label>
       <input id="networks" placeholder="192.168.1.0/24, fd00::/64" autocomplete="off" spellcheck="false">
       <small class="caption hint" data-text="networks_hint"></small>

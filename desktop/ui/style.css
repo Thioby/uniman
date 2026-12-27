@@ -67,6 +67,9 @@ button { border: 0; background: none; color: inherit; font: inherit; }
 .segments span { display: block; padding: 4px; border-radius: 6px; text-align: center; }
 .segments :checked + span { background: var(--selected); box-shadow: 0 1px 2px #0003; }
 .segments :focus-visible + span { outline: 2px solid var(--accent); }
+.check { display: flex; align-items: center; gap: 6px; }
+.check input { margin: 0; accent-color: var(--accent); }
+.indented { padding-left: 22px; }
 
 dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; }
 dt { color: var(--secondary); }
