@@ -63,7 +63,7 @@ impl Host for SystemHost {
         }
         self.attached = None;
         let (device, name) = open_utun()?;
-        for command in interface_commands(&name, plan.ipv4, plan.echo_address, SAFE_MTU) {
+        for command in interface_commands(&name, plan.ipv4, plan.ipv6, plan.echo_address, SAFE_MTU) {
             execute("/sbin/ifconfig", &command)?;
         }
         for command in route_commands(&name, &plan.networks) {
@@ -188,6 +188,7 @@ mod tests {
         let mut host = SystemHost::default();
         let plan = Plan {
             ipv4: Some("198.51.100.2".parse().unwrap()),
+            ipv6: None,
             echo_address: Some(("fd00:face::2".parse().unwrap(), 120)),
             networks: vec!["203.0.113.0/24".parse().unwrap()],
             dns: vec!["203.0.113.1".parse().unwrap()],

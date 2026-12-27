@@ -128,6 +128,7 @@ pub fn route_commands(interface: &str, networks: &[Cidr]) -> Vec<String> {
 pub fn interface_commands(
     interface: &str,
     ipv4: Option<Ipv4Addr>,
+    ipv6: Option<Ipv6Addr>,
     echo_address: Option<(IpAddr, u8)>,
     mtu: usize,
 ) -> Vec<String> {
@@ -135,11 +136,14 @@ pub fn interface_commands(
     if let Some(ip) = ipv4 {
         commands.push(format!("{interface} inet {ip} {ip} netmask 255.255.255.255"));
     }
+    if let Some(ip) = ipv6 {
+        commands.push(format!("{interface} inet6 {ip} prefixlen 128 alias"));
+    }
     match echo_address {
         Some((IpAddr::V4(ip), _)) if ipv4 != Some(ip) => {
             commands.push(format!("{interface} inet {ip} {ip} netmask 255.255.255.255 alias"));
         }
-        Some((IpAddr::V6(ip), prefix)) => {
+        Some((IpAddr::V6(ip), prefix)) if ipv6 != Some(ip) => {
             let prefix = if prefix == 0 { 120 } else { prefix };
             commands.push(format!("{interface} inet6 {ip} prefixlen {prefix} alias"));
         }
@@ -160,6 +164,7 @@ pub fn physical_default_interface(routing_table: &str) -> Option<String> {
 pub fn ip_commands(
     interface: &str,
     ipv4: Option<Ipv4Addr>,
+    ipv6: Option<Ipv6Addr>,
     echo_address: Option<(IpAddr, u8)>,
     networks: &[Cidr],
     mtu: usize,
@@ -168,11 +173,14 @@ pub fn ip_commands(
     if let Some(ip) = ipv4 {
         commands.push(format!("-4 address add {ip}/32 dev {interface}"));
     }
+    if let Some(ip) = ipv6 {
+        commands.push(format!("-6 address add {ip}/128 dev {interface} nodad"));
+    }
     match echo_address {
         Some((IpAddr::V4(ip), _)) if ipv4 != Some(ip) => {
             commands.push(format!("-4 address add {ip}/32 dev {interface}"));
         }
-        Some((IpAddr::V6(ip), prefix)) => {
+        Some((IpAddr::V6(ip), prefix)) if ipv6 != Some(ip) => {
             let prefix = if prefix == 0 { 120 } else { prefix };
             commands.push(format!("-6 address add {ip}/{prefix} dev {interface} nodad"));
         }

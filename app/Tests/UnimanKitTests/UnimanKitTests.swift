@@ -5,11 +5,12 @@ final class TunnelStatusTests: XCTestCase {
     func testDecodesConnectedStatus() throws {
         let json = """
         {"version":"0.1.0","state":"connected","endpoint":"203.0.113.5:4242","address":"192.168.2.2",
-         "mtu":1420,"received_bytes":5000000000,"sent_bytes":7,"last_error":null}
+         "ipv6_address":"fd00::2","mtu":1420,"received_bytes":5000000000,"sent_bytes":7,"last_error":null}
         """
         let status = try TunnelStatus.decode(Data(json.utf8))
         XCTAssertEqual(status.state, .connected)
         XCTAssertEqual(status.endpoint, "203.0.113.5:4242")
+        XCTAssertEqual(status.ipv6Address, "fd00::2")
         XCTAssertEqual(status.receivedBytes, 5_000_000_000)
         XCTAssertNil(status.lastError)
     }

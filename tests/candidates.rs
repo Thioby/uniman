@@ -41,3 +41,11 @@ fn finds_first_stun_server_with_default_port() {
     let explicit = serde_json::json!([{"urls": ["stun:s.example:19302"]}]);
     assert_eq!(stun_server(&explicit).as_deref(), Some("s.example:19302"));
 }
+
+#[test]
+fn brackets_ipv6_stun_servers() {
+    let bare = serde_json::json!([{"urls": ["stun:2001:db8::1"]}]);
+    assert_eq!(stun_server(&bare).as_deref(), Some("[2001:db8::1]:3478"));
+    let bracketed = serde_json::json!([{"urls": ["stun:[2001:db8::1]:19302"]}]);
+    assert_eq!(stun_server(&bracketed).as_deref(), Some("[2001:db8::1]:19302"));
+}

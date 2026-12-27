@@ -132,6 +132,18 @@ fn accepts_nulls_and_prefixed_client_address() {
         }
     }));
     let response = broker(&fake.url).connect(&session(), "mac", json!({}), &|| false).unwrap();
-    assert_eq!(response.client_address(), Some("192.168.2.2".parse().unwrap()));
+    assert_eq!(response.client_addresses(), ["192.168.2.2".parse::<std::net::IpAddr>().unwrap()]);
     assert_eq!(response.server_info.tunnel_address(), None);
+}
+
+#[test]
+fn accepts_one_client_address_per_family() {
+    let fake = console_answering(json!({
+        "response_type": "CONNECT_RESPONSE",
+        "client_ip": "192.168.2.2/32, fd00:2::2/128",
+        "server_info": {"wg_pub_key": "k", "peer_desc": {"candidates": []}}
+    }));
+    let response = broker(&fake.url).connect(&session(), "mac", json!({}), &|| false).unwrap();
+    let expected: Vec<std::net::IpAddr> = vec!["192.168.2.2".parse().unwrap(), "fd00:2::2".parse().unwrap()];
+    assert_eq!(response.client_addresses(), expected);
 }

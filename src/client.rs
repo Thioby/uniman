@@ -8,7 +8,7 @@ use crate::system::{Cidr, Routing};
 use crate::uplink::{Uplink, forget_resolved};
 use serde::Serialize;
 use std::io;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::os::fd::RawFd;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -26,10 +26,21 @@ pub struct Settings {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plan {
     pub ipv4: Option<Ipv4Addr>,
+    pub ipv6: Option<Ipv6Addr>,
     pub echo_address: Option<(IpAddr, u8)>,
     pub networks: Vec<Cidr>,
     pub dns: Vec<IpAddr>,
     pub dns_domains: Vec<String>,
+}
+
+impl Plan {
+    /// The address the tunnel uses for IPv6: the one assigned to the client, else the dedicated tunnel address.
+    pub fn tunnel_ipv6(&self) -> Option<Ipv6Addr> {
+        self.ipv6.or(match self.echo_address {
+            Some((IpAddr::V6(ip), _)) => Some(ip),
+            _ => None,
+        })
+    }
 }
 
 pub trait Host {
@@ -46,6 +57,7 @@ pub struct Status {
     pub state: &'static str,
     pub endpoint: Option<SocketAddr>,
     pub address: Option<Ipv4Addr>,
+    pub ipv6_address: Option<Ipv6Addr>,
     pub mtu: usize,
     pub received_bytes: u64,
     pub sent_bytes: u64,
@@ -112,16 +124,21 @@ fn wait_for_network(limit: Duration, host: &mut dyn Host, stop: &AtomicBool) {
 }
 
 fn plan(settings: &Settings, response: &ConnectResponse) -> Plan {
-    let ipv4 = match response.client_address() {
-        Some(IpAddr::V4(ip)) => Some(ip),
-        _ => None,
-    };
+    let assigned = response.client_addresses();
+    let ipv4 = assigned.iter().find_map(|ip| match ip {
+        IpAddr::V4(ip) => Some(*ip),
+        IpAddr::V6(_) => None,
+    });
+    let ipv6 = assigned.iter().find_map(|ip| match ip {
+        IpAddr::V6(ip) => Some(*ip),
+        IpAddr::V4(_) => None,
+    });
     let echo_address = response.server_info.tunnel_address();
-    let has_ipv6 = echo_address.is_some_and(|(ip, _)| ip.is_ipv6());
     let wants_dns = matches!(settings.routing, Routing::Full) || !settings.dns_domains.is_empty();
     let dns = if wants_dns { response.dns_addrs.clone().unwrap_or_default() } else { vec![] };
-    let networks = settings.routing.networks(&dns, has_ipv6);
-    Plan { ipv4, echo_address, networks, dns, dns_domains: settings.dns_domains.clone() }
+    let mut plan = Plan { ipv4, ipv6, echo_address, networks: vec![], dns, dns_domains: settings.dns_domains.clone() };
+    plan.networks = settings.routing.networks(&plan.dns, plan.tunnel_ipv6().is_some());
+    plan
 }
 
 pub fn enter(status: &Mutex<Status>, state: &'static str) {

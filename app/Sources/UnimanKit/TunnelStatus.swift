@@ -11,6 +11,7 @@ public struct TunnelStatus: Decodable, Equatable {
     public let state: TunnelState
     public let endpoint: String?
     public let address: String?
+    public let ipv6Address: String?
     public let mtu: Int
     public let receivedBytes: UInt64
     public let sentBytes: UInt64

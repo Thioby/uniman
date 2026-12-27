@@ -3,7 +3,7 @@ mod console;
 mod common;
 
 use common::fake_broker;
-use console::{ConsoleState, accept_connection, stun_server};
+use console::{ConsoleState, accept_connection, dual_stack_stun_server, stun_server};
 use serde_json::{Value, json};
 use std::io;
 use std::os::fd::{AsRawFd, RawFd};
@@ -353,6 +353,50 @@ fn echo_uses_the_dedicated_tunnel_address() {
     let scenario = start_with(Routing::Full, json!({"tunnel_addr": "10.9.0.2", "udp_echo_addr": "10.9.0.1"}));
     scenario.wait_until(12, |scenario| *scenario.mtu.lock().unwrap() == 1360);
     assert_eq!(*scenario.console.echo_client.lock().unwrap(), Some([10, 9, 0, 2]));
+    scenario.finish();
+}
+
+#[test]
+fn routes_ipv6_through_an_assigned_ipv6_address() {
+    let scenario = start_with(Routing::Full, json!({"client_ip": "192.168.2.2/32,fd00:2::2/128", "tunnel_addr": null}));
+    scenario.wait_connected();
+    let plan = scenario.plans.lock().unwrap()[0].clone();
+    assert_eq!(plan.ipv6, Some("fd00:2::2".parse().unwrap()));
+    assert!(plan.networks.iter().any(|network| network.contains("2606:4700::1".parse().unwrap())));
+    scenario.wait_until(2, |scenario| scenario.status.lock().unwrap().ipv6_address == plan.ipv6);
+    assert_eq!(scenario.status.lock().unwrap().address, Some("192.168.2.2".parse().unwrap()));
+    scenario.finish();
+}
+
+#[test]
+fn keeps_ipv6_outside_a_full_tunnel_without_an_ipv6_address() {
+    let scenario = start_with(Routing::Full, json!({"tunnel_addr": null}));
+    scenario.wait_connected();
+    let plan = scenario.plans.lock().unwrap()[0].clone();
+    assert_eq!(plan.tunnel_ipv6(), None);
+    assert!(!plan.networks.iter().any(|network| network.contains("2606:4700::1".parse().unwrap())));
+    scenario.finish();
+}
+
+#[test]
+fn announces_a_public_address_for_each_family() {
+    let Some(port) = dual_stack_stun_server() else { return };
+    let relays = Relays {
+        remembered: None,
+        current: Some(json!([{"urls": [format!("stun:localhost:{port}")]}])),
+        outdated_reply: OutdatedReply::Missing,
+    };
+    let scenario = start_through(relays, Routing::Full, json!({}));
+    scenario.wait_connected();
+    let announced = scenario.console.announced.lock().unwrap().clone();
+    let reflexes: Vec<&str> = announced
+        .iter()
+        .filter(|candidate| candidate["type"] == "reflex")
+        .filter_map(|candidate| candidate["addr"].as_str())
+        .collect();
+    assert_eq!(reflexes.len(), 2, "{reflexes:?}");
+    assert!(reflexes[0].starts_with("127.0.0.1:"), "{reflexes:?}");
+    assert!(reflexes[1].starts_with("[::1]:"), "{reflexes:?}");
     scenario.finish();
 }
 

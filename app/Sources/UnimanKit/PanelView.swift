@@ -69,7 +69,7 @@ public struct PanelView: View {
     private var pairing: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(localized("Paste the invite link from UniFi. It works only once.")).font(.callout)
-            TextField("https://teleport.ui.link/…", text: $invite).textFieldStyle(.roundedBorder)
+            TextField(String("https://teleport.ui.link/…"), text: $invite).textFieldStyle(.roundedBorder)
             primaryButton(localized("Pair")) {
                 model.pair(with: invite.trimmingCharacters(in: .whitespacesAndNewlines))
             }
@@ -109,6 +109,9 @@ public struct PanelView: View {
         if let status = model.status, status.state == .connected || status.state == .recovering {
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
                 row(localized("Address"), status.address ?? "–")
+                if let ipv6Address = status.ipv6Address {
+                    row("IPv6", ipv6Address)
+                }
                 row(localized("Console"), status.endpoint ?? "–")
                 row("MTU", String(status.mtu))
             }

@@ -53,6 +53,9 @@ function render() {
 
   if (hasTunnel) {
     element("address").textContent = status.address ?? "–";
+    element("ipv6").textContent = status.ipv6_address ?? "";
+    show("ipv6-label", Boolean(status.ipv6_address));
+    show("ipv6", Boolean(status.ipv6_address));
     element("endpoint").textContent = status.endpoint ?? "–";
     element("received").textContent = size(status.received_bytes);
     element("sent").textContent = size(status.sent_bytes);

@@ -55,7 +55,7 @@ fn full_routing_covers_everything_without_looking_like_a_default_route() {
 #[test]
 fn configures_both_address_families() {
     assert_eq!(
-        interface_commands("utun9", Some("192.168.2.2".parse().unwrap()), Some(("fd00::2".parse().unwrap(), 0)), 1280),
+        interface_commands("utun9", Some("192.168.2.2".parse().unwrap()), None, Some(("fd00::2".parse().unwrap(), 0)), 1280),
         [
             "utun9 mtu 1280 up",
             "utun9 inet 192.168.2.2 192.168.2.2 netmask 255.255.255.255",
@@ -67,8 +67,25 @@ fn configures_both_address_families() {
 #[test]
 fn adds_second_ipv4_address_as_alias() {
     let commands =
-        interface_commands("utun9", Some("192.168.2.2".parse().unwrap()), Some(("10.9.0.2".parse().unwrap(), 24)), 1280);
+        interface_commands("utun9", Some("192.168.2.2".parse().unwrap()), None, Some(("10.9.0.2".parse().unwrap(), 24)), 1280);
     assert_eq!(commands[2], "utun9 inet 10.9.0.2 10.9.0.2 netmask 255.255.255.255 alias");
+}
+
+#[test]
+fn configures_assigned_ipv6_address_once() {
+    let ipv6 = "fd00:2::2".parse().unwrap();
+    assert_eq!(
+        interface_commands("utun9", None, Some(ipv6), Some((ipv6.into(), 64)), 1280),
+        ["utun9 mtu 1280 up", "utun9 inet6 fd00:2::2 prefixlen 128 alias"]
+    );
+    assert_eq!(
+        ip_commands("uniman0", None, Some(ipv6), Some(("fd00::2".parse().unwrap(), 120)), &[], 1280),
+        [
+            "link set dev uniman0 mtu 1280 up",
+            "-6 address add fd00:2::2/128 dev uniman0 nodad",
+            "-6 address add fd00::2/120 dev uniman0 nodad",
+        ]
+    );
 }
 
 #[test]
@@ -84,6 +101,7 @@ fn builds_linux_interface_and_route_commands() {
     let commands = ip_commands(
         "uniman0",
         Some("192.168.2.2".parse().unwrap()),
+        None,
         Some(("fd00::2".parse().unwrap(), 0)),
         &networks,
         1280,

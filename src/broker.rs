@@ -89,8 +89,10 @@ struct PeerDescription {
 }
 
 impl ConnectResponse {
-    pub fn client_address(&self) -> Option<IpAddr> {
-        self.client_ip.as_ref()?.split('/').next()?.parse().ok()
+    /// The console may assign one address per family, separated by commas or spaces.
+    pub fn client_addresses(&self) -> Vec<IpAddr> {
+        let Some(text) = &self.client_ip else { return vec![] };
+        text.split([',', ' ']).filter_map(|entry| entry.split('/').next()?.trim().parse().ok()).collect()
     }
 }
 

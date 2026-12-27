@@ -67,7 +67,8 @@ final class PanelSnapshotTests: XCTestCase {
 
     private func status(_ state: TunnelState, _ error: String? = nil) -> TunnelStatus {
         TunnelStatus(
-            version: "0.1.0", state: state, endpoint: "203.0.113.55:41209", address: "192.168.2.2", mtu: 1420,
+            version: "0.1.0", state: state, endpoint: "203.0.113.55:41209", address: "192.168.2.2",
+            ipv6Address: nil, mtu: 1420,
             receivedBytes: 1_234_567_890, sentBytes: 45_678_901, lastError: error)
     }
 }
