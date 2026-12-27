@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 1328 828" width="1328" height="828" font-family="Helvetica, Arial, sans-serif">
+<rect x="16" y="16" width="1328" height="828" fill="#ffffff"/>
+<rect x="40" y="40" width="480" height="560" rx="10" fill="none" stroke="#1971c2" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="54" y="63.5" font-size="14" text-anchor="start" fill="#1971c2">User session · your account</text>
+<rect x="70" y="85" width="420" height="95" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="280.0" y="120.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Uniman desktop app</text>
+<text x="280.0" y="141.1" font-size="12" text-anchor="middle" fill="#495057">Tauri 2: WebView page (ui/) + Rust commands</text>
+<text x="280.0" y="156.1" font-size="12" text-anchor="middle" fill="#495057">tray icon · the page polls every 1 s or 3 s</text>
+<rect x="300" y="220" width="190" height="75" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="395.0" y="245.9" font-size="16" text-anchor="middle" fill="#1e1e1e">control::request</text>
+<text x="395.0" y="266.1" font-size="12" text-anchor="middle" fill="#495057">uniman crate as a library</text>
+<text x="395.0" y="281.1" font-size="12" text-anchor="middle" fill="#495057">status · down</text>
+<rect x="70" y="340" width="180" height="75" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="160.0" y="365.9" font-size="16" text-anchor="middle" fill="#1e1e1e">launch()</text>
+<text x="160.0" y="386.1" font-size="12" text-anchor="middle" fill="#495057">starts the sidecar</text>
+<text x="160.0" y="401.1" font-size="12" text-anchor="middle" fill="#495057">as a child process</text>
+<rect x="300" y="340" width="190" height="75" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="395.0" y="365.9" font-size="16" text-anchor="middle" fill="#1e1e1e">uniman sidecar</text>
+<text x="395.0" y="386.1" font-size="12" text-anchor="middle" fill="#495057">CLI beside the app binary</text>
+<text x="395.0" y="401.1" font-size="12" text-anchor="middle" fill="#495057">pair · up</text>
+<rect x="300" y="460" width="190" height="75" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="395.0" y="485.9" font-size="16" text-anchor="middle" fill="#1e1e1e">session.json</text>
+<text x="395.0" y="506.1" font-size="12" text-anchor="middle" fill="#495057">~/.config/uniman/</text>
+<text x="395.0" y="521.1" font-size="12" text-anchor="middle" fill="#495057">token + secret, 0600</text>
+<rect x="560" y="220" width="230" height="195" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="675.0" y="283.1" font-size="15" text-anchor="middle" fill="#1e1e1e">/var/run/uniman.sock</text>
+<text x="675.0" y="303.0" font-size="12" text-anchor="middle" fill="#495057">Unix socket, 0660,</text>
+<text x="675.0" y="318.0" font-size="12" text-anchor="middle" fill="#495057">group sudo or wheel</text>
+<text x="675.0" y="333.0" font-size="12" text-anchor="middle" fill="#495057">one JSON line per request:</text>
+<text x="675.0" y="348.0" font-size="12" text-anchor="middle" fill="#495057">status · traffic · down</text>
+<text x="675.0" y="363.0" font-size="12" text-anchor="middle" fill="#495057">up {session, routes, dns_domains}</text>
+<rect x="560" y="460" width="230" height="75" rx="10" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
+<text x="675.0" y="485.9" font-size="16" text-anchor="middle" fill="#1e1e1e">pkexec (polkit)</text>
+<text x="675.0" y="506.1" font-size="12" text-anchor="middle" fill="#495057">program and its folder must</text>
+<text x="675.0" y="521.1" font-size="12" text-anchor="middle" fill="#495057">be writable by root only</text>
+<rect x="840" y="40" width="480" height="560" rx="10" fill="none" stroke="#e03131" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="854" y="63.5" font-size="14" text-anchor="start" fill="#e03131">System · root</text>
+<rect x="870" y="85" width="200" height="95" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="970.0" y="120.9" font-size="16" text-anchor="middle" fill="#1e1e1e">systemd</text>
+<text x="970.0" y="141.1" font-size="12" text-anchor="middle" fill="#495057">uniman.service</text>
+<text x="970.0" y="156.1" font-size="12" text-anchor="middle" fill="#495057">Restart=always</text>
+<rect x="1090" y="85" width="200" height="95" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="1190.0" y="120.9" font-size="16" text-anchor="middle" fill="#1e1e1e">State and logs</text>
+<text x="1190.0" y="141.1" font-size="12" text-anchor="middle" fill="#495057">journal (stderr)</text>
+<text x="1190.0" y="156.1" font-size="12" text-anchor="middle" fill="#495057">/run/uniman-dns-links</text>
+<rect x="870" y="220" width="420" height="195" rx="10" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
+<text x="1080.0" y="290.9" font-size="16" text-anchor="middle" fill="#1e1e1e">uniman service</text>
+<text x="1080.0" y="311.1" font-size="12" text-anchor="middle" fill="#495057">/usr/local/bin/uniman daemon</text>
+<text x="1080.0" y="326.1" font-size="12" text-anchor="middle" fill="#495057">thread: control socket server</text>
+<text x="1080.0" y="341.1" font-size="12" text-anchor="middle" fill="#495057">thread: traffic counters, in memory only</text>
+<text x="1080.0" y="356.1" font-size="12" text-anchor="middle" fill="#495057">main thread: negotiate, then the WireGuard loop</text>
+<rect x="870" y="460" width="200" height="75" rx="10" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
+<text x="970.0" y="485.9" font-size="16" text-anchor="middle" fill="#1e1e1e">uniman install</text>
+<text x="970.0" y="506.1" font-size="12" text-anchor="middle" fill="#495057">copies itself, writes the</text>
+<text x="970.0" y="521.1" font-size="12" text-anchor="middle" fill="#495057">unit, systemctl enable</text>
+<rect x="40" y="650" width="1280" height="170" rx="10" fill="none" stroke="#868e96" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="54" y="673.5" font-size="14" text-anchor="start" fill="#868e96">Linux kernel and system services</text>
+<rect x="70" y="695" width="228" height="95" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="184.0" y="730.9" font-size="16" text-anchor="middle" fill="#1e1e1e">unimanN</text>
+<text x="184.0" y="751.1" font-size="12" text-anchor="middle" fill="#495057">/dev/net/tun</text>
+<text x="184.0" y="766.1" font-size="12" text-anchor="middle" fill="#495057">IFF_TUN | IFF_NO_PI</text>
+<rect x="318" y="695" width="228" height="95" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="432.0" y="730.9" font-size="16" text-anchor="middle" fill="#1e1e1e">ip (iproute2)</text>
+<text x="432.0" y="751.1" font-size="12" text-anchor="middle" fill="#495057">addresses, MTU and routes</text>
+<text x="432.0" y="766.1" font-size="12" text-anchor="middle" fill="#495057">on the tunnel interface</text>
+<rect x="566" y="695" width="228" height="95" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="680.0" y="730.9" font-size="16" text-anchor="middle" fill="#1e1e1e">systemd-resolved</text>
+<text x="680.0" y="751.1" font-size="12" text-anchor="middle" fill="#495057">resolvectl dns, domain</text>
+<text x="680.0" y="766.1" font-size="12" text-anchor="middle" fill="#495057">and default-route</text>
+<rect x="814" y="695" width="228" height="95" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="928.0" y="730.9" font-size="16" text-anchor="middle" fill="#1e1e1e">rtnetlink socket</text>
+<text x="928.0" y="751.1" font-size="12" text-anchor="middle" fill="#495057">link, address, route events</text>
+<text x="928.0" y="766.1" font-size="12" text-anchor="middle" fill="#495057">+ sleep detection by clocks</text>
+<rect x="1062" y="695" width="228" height="95" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="1176.0" y="730.9" font-size="16" text-anchor="middle" fill="#1e1e1e">UDP sockets</text>
+<text x="1176.0" y="751.1" font-size="12" text-anchor="middle" fill="#495057">SO_BINDTODEVICE</text>
+<text x="1176.0" y="766.1" font-size="12" text-anchor="middle" fill="#495057">to the physical uplink</text>
+<path d="M395 180 L395 220" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M389.8 209.2 L395 220 L400.2 209.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M160 180 L160 340" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M154.8 329.2 L160 340 L165.2 329.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M250 377 L300 377" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M289.2 382.2 L300 377 L289.2 371.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M395 415 L395 460" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M389.8 449.2 L395 460 L400.2 449.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400.2 425.8 L395 415 L389.8 425.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M490 257 L560 257" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M549.2 262.2 L560 257 L549.2 251.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M490 377 L560 377" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M549.2 382.2 L560 377 L549.2 371.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M160 415 L160 570 L675 570 L675 535" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M680.2 545.8 L675 535 L669.8 545.8" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="172" y="559.6" font-size="12" text-anchor="start" fill="#e8590c">install or update the service</text>
+<path d="M790 497 L870 497" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M859.2 502.2 L870 497 L859.2 491.8" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M790 317 L870 317" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M859.2 322.2 L870 317 L859.2 311.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M970 180 L970 220" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M964.8 209.2 L970 220 L975.2 209.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="980" y="203.6" font-size="12" text-anchor="start" fill="#495057">starts, restarts</text>
+<path d="M1190 220 L1190 180" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1195.2 190.8 L1190 180 L1184.8 190.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1190 415 L1190 650" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1184.8 639.2 L1190 650 L1195.2 639.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1200" y="511.6" font-size="12" text-anchor="start" fill="#495057">Host trait:</text>
+<text x="1200" y="526.6" font-size="12" text-anchor="start" fill="#495057">attach, set_mtu,</text>
+<text x="1200" y="541.6" font-size="12" text-anchor="start" fill="#495057">uplink, gateway</text>
+</svg>

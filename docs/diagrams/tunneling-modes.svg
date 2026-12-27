@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 1388 838" width="1388" height="838" font-family="Helvetica, Arial, sans-serif">
+<rect x="16" y="16" width="1388" height="838" fill="#ffffff"/>
+<rect x="40" y="40" width="640" height="790" rx="10" fill="none" stroke="#2f9e44" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="64" y="77.3" font-size="20" text-anchor="start" fill="#1e1e1e">All Traffic · full tunnel</text>
+<text x="64" y="102.5" font-size="13" text-anchor="start" fill="#495057">uniman up</text>
+<rect x="260" y="135" width="200" height="55" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="360.0" y="167.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Applications</text>
+<path d="M360 190 L360 230" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M354.8 219.2 L360 230 L365.2 219.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="80" y="230" width="560" height="95" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="360.0" y="258.4" font-size="16" text-anchor="middle" fill="#1e1e1e">Routing table</text>
+<text x="360.0" y="278.6" font-size="12" text-anchor="middle" fill="#495057">IPv4: 1.0.0.0/8, 2.0.0.0/7, 4.0.0.0/6 … 128.0.0.0/1 → tunnel</text>
+<text x="360.0" y="293.6" font-size="12" text-anchor="middle" fill="#495057">IPv6: 100::/8, 200::/7, 400::/6 … 8000::/1 → tunnel</text>
+<text x="360.0" y="308.6" font-size="12" text-anchor="middle" fill="#495057">sixteen routes, more specific than the default route, less than your own subnet</text>
+<path d="M220 325 L220 370" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M214.3 358.3 L220 370 L225.7 358.3" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="80" y="370" width="280" height="60" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="220.0" y="395.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Tunnel interface</text>
+<text x="220.0" y="416.1" font-size="12" text-anchor="middle" fill="#495057">utunN · unimanN</text>
+<path d="M220 430 L220 465" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M214.3 453.3 L220 465 L225.7 453.3" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="80" y="465" width="280" height="60" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="220.0" y="490.9" font-size="16" text-anchor="middle" fill="#1e1e1e">uniman: WireGuard</text>
+<text x="220.0" y="511.1" font-size="12" text-anchor="middle" fill="#495057">encrypts, sends on a pinned UDP socket</text>
+<path d="M220 525 L220 560" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M214.3 548.3 L220 560 L225.7 548.3" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M520 325 L520 560" fill="none" stroke="#868e96" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M515.2 550.1 L520 560 L524.8 550.1" fill="none" stroke="#868e96" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="532" y="431.6" font-size="12" text-anchor="start" fill="#495057">only the subnet</text>
+<text x="532" y="446.6" font-size="12" text-anchor="start" fill="#495057">you are on</text>
+<rect x="80" y="560" width="560" height="55" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="360.0" y="583.4" font-size="16" text-anchor="middle" fill="#1e1e1e">Physical uplink</text>
+<text x="360.0" y="603.6" font-size="12" text-anchor="middle" fill="#495057">Wi-Fi, Ethernet, hotspot · the routes above never apply to pinned sockets</text>
+<path d="M220 615 L220 650" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M214.3 638.3 L220 650 L225.7 638.3" fill="none" stroke="#2f9e44" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="80" y="650" width="280" height="70" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="220.0" y="673.4" font-size="16" text-anchor="middle" fill="#1e1e1e">UniFi console</text>
+<text x="220.0" y="693.6" font-size="12" text-anchor="middle" fill="#495057">decrypts → home LAN</text>
+<text x="220.0" y="708.6" font-size="12" text-anchor="middle" fill="#495057">and the internet, through home</text>
+<path d="M520 615 L520 650" fill="none" stroke="#868e96" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M515.2 640.1 L520 650 L524.8 640.1" fill="none" stroke="#868e96" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="380" y="650" width="260" height="70" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="510.0" y="673.4" font-size="16" text-anchor="middle" fill="#1e1e1e">Local network only</text>
+<text x="510.0" y="693.6" font-size="12" text-anchor="middle" fill="#495057">directly attached subnets, and</text>
+<text x="510.0" y="708.6" font-size="12" text-anchor="middle" fill="#495057">uniman's own pinned sockets</text>
+<text x="64" y="754.5" font-size="13" text-anchor="start" fill="#495057">DNS: the console's resolvers answer every name.</text>
+<text x="64" y="770.8" font-size="13" text-anchor="start" fill="#495057">IPv6: carried if the console assigns an address, refused with ICMPv6 otherwise.</text>
+<text x="64" y="787.0" font-size="13" text-anchor="start" fill="#495057">Inbound: every packet from the tunnel is delivered.</text>
+<rect x="740" y="40" width="640" height="790" rx="10" fill="none" stroke="#1971c2" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="764" y="77.3" font-size="20" text-anchor="start" fill="#1e1e1e">Selected Networks · split tunnel</text>
+<text x="764" y="102.5" font-size="13" text-anchor="start" fill="#495057">uniman up --route &lt;CIDR&gt; --private-ipv4 --private-ipv6 --dns &lt;domain&gt;</text>
+<rect x="960" y="135" width="200" height="55" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="1060.0" y="167.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Applications</text>
+<path d="M1060 190 L1060 230" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1054.8 219.2 L1060 230 L1065.2 219.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="780" y="230" width="560" height="95" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="1060.0" y="258.4" font-size="16" text-anchor="middle" fill="#1e1e1e">Routing table</text>
+<text x="1060.0" y="278.6" font-size="12" text-anchor="middle" fill="#495057">the networks you chose → tunnel</text>
+<text x="1060.0" y="293.6" font-size="12" text-anchor="middle" fill="#495057">the console's DNS servers as host routes → tunnel (with --dns)</text>
+<text x="1060.0" y="308.6" font-size="12" text-anchor="middle" fill="#495057">everything else → the default route that was already there</text>
+<path d="M920 325 L920 370" fill="none" stroke="#1971c2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M914.3 358.3 L920 370 L925.7 358.3" fill="none" stroke="#1971c2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="780" y="370" width="280" height="60" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="920.0" y="395.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Tunnel interface</text>
+<text x="920.0" y="416.1" font-size="12" text-anchor="middle" fill="#495057">utunN · unimanN</text>
+<path d="M920 430 L920 465" fill="none" stroke="#1971c2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M914.3 453.3 L920 465 L925.7 453.3" fill="none" stroke="#1971c2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="780" y="465" width="280" height="60" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="920.0" y="490.9" font-size="16" text-anchor="middle" fill="#1e1e1e">uniman: WireGuard</text>
+<text x="920.0" y="511.1" font-size="12" text-anchor="middle" fill="#495057">encrypts, sends on a pinned UDP socket</text>
+<path d="M920 525 L920 560" fill="none" stroke="#1971c2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M914.3 548.3 L920 560 L925.7 548.3" fill="none" stroke="#1971c2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1220 325 L1220 560" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1214.8 549.2 L1220 560 L1225.2 549.2" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1232" y="431.6" font-size="12" text-anchor="start" fill="#495057">everything</text>
+<text x="1232" y="446.6" font-size="12" text-anchor="start" fill="#495057">else</text>
+<rect x="780" y="560" width="560" height="55" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="1060.0" y="583.4" font-size="16" text-anchor="middle" fill="#1e1e1e">Physical uplink</text>
+<text x="1060.0" y="603.6" font-size="12" text-anchor="middle" fill="#495057">Wi-Fi, Ethernet, hotspot · the routes above never apply to pinned sockets</text>
+<path d="M920 615 L920 650" fill="none" stroke="#1971c2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M914.3 638.3 L920 650 L925.7 638.3" fill="none" stroke="#1971c2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="780" y="650" width="280" height="70" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="920.0" y="673.4" font-size="16" text-anchor="middle" fill="#1e1e1e">UniFi console</text>
+<text x="920.0" y="693.6" font-size="12" text-anchor="middle" fill="#495057">decrypts → the chosen</text>
+<text x="920.0" y="708.6" font-size="12" text-anchor="middle" fill="#495057">home networks only</text>
+<path d="M1220 615 L1220 650" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1214.8 639.2 L1220 650 L1225.2 639.2" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1080" y="650" width="260" height="70" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="1210.0" y="673.4" font-size="16" text-anchor="middle" fill="#1e1e1e">Internet, local network</text>
+<text x="1210.0" y="693.6" font-size="12" text-anchor="middle" fill="#495057">all other traffic, and the</text>
+<text x="1210.0" y="708.6" font-size="12" text-anchor="middle" fill="#495057">network you are on</text>
+<text x="764" y="754.5" font-size="13" text-anchor="start" fill="#495057">DNS: the console's resolvers answer only the --dns domains.</text>
+<text x="764" y="770.8" font-size="13" text-anchor="start" fill="#495057">IPv6: IPv6 networks are left out unless the tunnel has an IPv6 address.</text>
+<text x="764" y="787.0" font-size="13" text-anchor="start" fill="#495057">Inbound: only packets from the chosen networks or the DNS servers.</text>
+</svg>
