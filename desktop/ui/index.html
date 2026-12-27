@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Uniman</title>
@@ -25,47 +25,47 @@
   </section>
 
   <section id="forbidden" hidden>
-    <p>To konto nie jest administratorem, więc nie może sterować tunelem.</p>
+    <p data-text="forbidden"></p>
   </section>
 
   <form id="pairing" hidden>
-    <label for="invite">Wklej link z zaproszeniem z UniFi. Działa tylko raz.</label>
+    <label for="invite" data-text="invite_prompt"></label>
     <input id="invite" placeholder="https://teleport.ui.link/…" autocomplete="off" spellcheck="false">
-    <button class="primary">Sparuj</button>
+    <button class="primary" data-text="pair"></button>
   </form>
 
   <form id="choice" hidden>
-    <div class="segments" role="radiogroup" aria-label="Ruch">
-      <label><input type="radio" name="traffic" value="selected"><span>Wybrane sieci</span></label>
-      <label><input type="radio" name="traffic" value="everything"><span>Cały ruch</span></label>
+    <div class="segments" role="radiogroup" data-label="traffic">
+      <label><input type="radio" name="traffic" value="selected"><span data-text="selected_networks"></span></label>
+      <label><input type="radio" name="traffic" value="everything"><span data-text="all_traffic"></span></label>
     </div>
     <div id="selection">
-      <label class="caption" for="networks">Sieci</label>
+      <label class="caption" for="networks" data-text="networks"></label>
       <input id="networks" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false">
-      <label class="caption" for="domains">Domeny DNS (opcjonalnie)</label>
+      <label class="caption" for="domains" data-text="domains"></label>
       <input id="domains" placeholder="home.arpa" autocomplete="off" spellcheck="false">
     </div>
-    <button class="primary">Połącz</button>
+    <button class="primary" data-text="connect"></button>
   </form>
 
   <section id="connection" hidden>
     <dl id="details">
-      <dt>Adres</dt><dd id="address"></dd>
-      <dt>Konsola</dt><dd id="endpoint"></dd>
-      <dt>Pobrano</dt><dd id="received"></dd>
-      <dt>Wysłano</dt><dd id="sent"></dd>
+      <dt data-text="address"></dt><dd id="address"></dd>
+      <dt data-text="console"></dt><dd id="endpoint"></dd>
+      <dt data-text="downloaded"></dt><dd id="received"></dd>
+      <dt data-text="uploaded"></dt><dd id="sent"></dd>
       <dt>MTU</dt><dd id="mtu"></dd>
     </dl>
-    <button class="primary" id="disconnect">Rozłącz</button>
+    <button class="primary" id="disconnect" data-text="disconnect"></button>
   </section>
 
   <p id="problem" role="alert" hidden></p>
 
   <footer>
-    <button class="link" id="forget">Zapomnij parowanie</button>
-    <button class="link danger" id="confirm-forget">Usuń, będzie potrzebne nowe zaproszenie</button>
-    <button class="link" id="cancel-forget">Anuluj</button>
-    <button class="link" id="quit">Zakończ</button>
+    <button class="link" id="forget" data-text="forget"></button>
+    <button class="link danger" id="confirm-forget" data-text="confirm_forget"></button>
+    <button class="link" id="cancel-forget" data-text="cancel"></button>
+    <button class="link" id="quit" data-text="quit"></button>
   </footer>
 </main>
 </body>

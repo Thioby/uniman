@@ -19,10 +19,10 @@ struct TrafficView: View {
     private func legend(_ speeds: [Speed]) -> some View {
         let shown = speeds.first { $0.secondsAgo == inspected } ?? speeds.last
         return HStack(spacing: 12) {
-            key("Pobieranie", shown?.download ?? 0, downloadColor)
-            key("Wysyłanie", shown?.upload ?? 0, uploadColor)
+            key(localized("Download"), shown?.download ?? 0, downloadColor)
+            key(localized("Upload"), shown?.upload ?? 0, uploadColor)
             Spacer(minLength: 0)
-            Text(inspected.map(timeAgo) ?? "teraz").foregroundStyle(.secondary)
+            Text(inspected.map(timeAgo) ?? localized("now")).foregroundStyle(.secondary)
         }
         .font(.caption)
         .monospacedDigit()
@@ -43,11 +43,11 @@ struct TrafficView: View {
     private func chart(_ speeds: [Speed]) -> some View {
         Chart {
             ForEach(speeds) { speed in
-                line(speed, "Pobieranie", speed.download, downloadColor)
-                line(speed, "Wysyłanie", speed.upload, uploadColor)
+                line(speed, localized("Download"), speed.download, downloadColor)
+                line(speed, localized("Upload"), speed.upload, uploadColor)
             }
             if let inspected {
-                RuleMark(x: .value("Czas", -inspected)).foregroundStyle(.secondary).lineStyle(StrokeStyle(lineWidth: 1))
+                RuleMark(x: .value(localized("Time"), -inspected)).foregroundStyle(.secondary).lineStyle(StrokeStyle(lineWidth: 1))
             }
         }
         .chartLegend(.hidden)
@@ -56,7 +56,7 @@ struct TrafficView: View {
         .chartXAxis {
             AxisMarks(values: [-3600, -1800, 0].map { max($0, -oldest(speeds)) }) { mark in
                 AxisValueLabel(anchor: mark.index == 0 ? .topLeading : mark.index == 2 ? .topTrailing : .top) {
-                    Text(["1 h temu", "30 min", "teraz"][mark.index])
+                    Text([localized("1 h ago"), localized("30 min"), localized("now")][mark.index])
                 }
             }
         }
@@ -76,12 +76,13 @@ struct TrafficView: View {
             }
         }
         .frame(height: 90)
-        .accessibilityLabel("Prędkość w ostatniej godzinie")
+        .accessibilityLabel(localized("Speed over the last hour"))
     }
 
     private func line(_ speed: Speed, _ name: String, _ value: Double, _ color: Color) -> some ChartContent {
         LineMark(
-            x: .value("Czas", -speed.secondsAgo), y: .value("Prędkość", value), series: .value("Kierunek", name)
+            x: .value(localized("Time"), -speed.secondsAgo), y: .value(localized("Speed"), value),
+            series: .value(localized("Direction"), name)
         )
         .foregroundStyle(color)
         .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
@@ -100,14 +101,14 @@ struct TrafficView: View {
         Grid(alignment: .trailing, horizontalSpacing: 14, verticalSpacing: 5) {
             GridRow {
                 Text("").gridColumnAlignment(.leading)
-                Text("Pobrano").frame(maxWidth: .infinity, alignment: .trailing)
-                Text("Wysłano").frame(maxWidth: .infinity, alignment: .trailing)
+                Text(localized("Downloaded")).frame(maxWidth: .infinity, alignment: .trailing)
+                Text(localized("Uploaded")).frame(maxWidth: .infinity, alignment: .trailing)
             }
             .font(.caption)
             .foregroundStyle(.secondary)
-            if let session { row("Sesja", session) }
-            row("Dziś", traffic.today)
-            row("Ten miesiąc", traffic.month)
+            if let session { row(localized("Session"), session) }
+            row(localized("Today"), traffic.today)
+            row(localized("This Month"), traffic.month)
         }
         .font(.callout)
     }
@@ -126,7 +127,7 @@ struct TrafficView: View {
     }
 
     private func timeAgo(_ seconds: Int) -> String {
-        seconds < 60 ? "\(seconds) s temu" : "\(seconds / 60) min temu"
+        seconds < 60 ? localized("\(seconds) s ago") : localized("\(seconds / 60) min ago")
     }
 
     private func oldest(_ speeds: [Speed]) -> Int { speeds.first?.secondsAgo ?? 0 }

@@ -47,11 +47,13 @@ public struct PanelView: View {
         case .unknown:
             EmptyView()
         case .missing:
-            step("Usługa w tle tworzy tunel. Instaluje się ją raz, hasłem administratora.", "Zainstaluj usługę")
+            step(
+                localized("A background service creates the tunnel. You install it once, with an administrator password."),
+                localized("Install Service"))
         case .outdated:
-            step("Usługa jest w innej wersji niż aplikacja.", "Zaktualizuj usługę")
+            step(localized("The service version doesn’t match the app."), localized("Update Service"))
         case .forbidden:
-            Text("To konto nie jest administratorem, więc nie może sterować tunelem.").font(.callout)
+            Text(localized("This account isn’t an administrator, so it can’t control the tunnel.")).font(.callout)
         case .ready:
             if model.isPaired || isActive { connection } else { pairing }
         }
@@ -66,9 +68,9 @@ public struct PanelView: View {
 
     private var pairing: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Wklej link z zaproszeniem z UniFi. Działa tylko raz.").font(.callout)
+            Text(localized("Paste the invite link from UniFi. It works only once.")).font(.callout)
             TextField("https://teleport.ui.link/…", text: $invite).textFieldStyle(.roundedBorder)
-            primaryButton("Sparuj") {
+            primaryButton(localized("Pair")) {
                 model.pair(with: invite.trimmingCharacters(in: .whitespacesAndNewlines))
             }
             .disabled(invite.isEmpty)
@@ -79,19 +81,19 @@ public struct PanelView: View {
         if isActive {
             details
             traffic
-            primaryButton("Rozłącz") { model.disconnect() }
+            primaryButton(localized("Disconnect")) { model.disconnect() }
         } else {
-            Picker("Ruch", selection: $routesEverything) {
-                Text("Wybrane sieci").tag(false)
-                Text("Cały ruch").tag(true)
+            Picker(localized("Traffic"), selection: $routesEverything) {
+                Text(localized("Selected Networks")).tag(false)
+                Text(localized("All Traffic")).tag(true)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             if !routesEverything {
-                field("Sieci", "192.168.1.0/24", $networks)
-                field("Domeny DNS (opcjonalnie)", "home.arpa", $domains)
+                field(localized("Networks"), "192.168.1.0/24", $networks)
+                field(localized("DNS Domains (Optional)"), "home.arpa", $domains)
             }
-            primaryButton("Połącz") { model.connect(preferences) }.disabled(!preferences.isComplete)
+            primaryButton(localized("Connect")) { model.connect(preferences) }.disabled(!preferences.isComplete)
             traffic
         }
     }
@@ -106,8 +108,8 @@ public struct PanelView: View {
     @ViewBuilder private var details: some View {
         if let status = model.status, status.state == .connected || status.state == .recovering {
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
-                row("Adres", status.address ?? "–")
-                row("Konsola", status.endpoint ?? "–")
+                row(localized("Address"), status.address ?? "–")
+                row(localized("Console"), status.endpoint ?? "–")
                 row("MTU", String(status.mtu))
             }
             .font(.callout)
@@ -138,14 +140,14 @@ public struct PanelView: View {
         HStack {
             if model.isPaired && !isActive && model.service == .ready {
                 if isForgetting {
-                    Button("Usuń, będzie potrzebne nowe zaproszenie") {
+                    Button(localized("Remove – you’ll need a new invite")) {
                         model.forgetPairing()
                         isForgetting = false
                     }
                     .foregroundStyle(.red)
-                    Button("Anuluj") { isForgetting = false }
+                    Button(localized("Cancel")) { isForgetting = false }
                 } else {
-                    Button("Zapomnij parowanie") { isForgetting = true }
+                    Button(localized("Forget Pairing")) { isForgetting = true }
                 }
             }
             Spacer()
@@ -156,7 +158,7 @@ public struct PanelView: View {
     }
 
     private var quitButton: some View {
-        Button("Zakończ") { NSApplication.shared.terminate(nil) }
+        Button(localized("Quit")) { NSApplication.shared.terminate(nil) }
     }
 
     private var preferences: ConnectionPreferences {
@@ -176,14 +178,14 @@ public struct PanelView: View {
 
     private var title: String {
         switch model.status?.state {
-        case .connected: "Połączono"
-        case .negotiating: "Szukam konsoli…"
-        case .handshaking: "Zestawiam tunel…"
-        case .recovering: "Odzyskuję połączenie…"
-        case .waiting: "Ponowię za chwilę…"
-        case .failed: "Nie udało się połączyć"
-        case .stopped: "Rozłączono"
-        case .none: "Usługa nie działa"
+        case .connected: localized("Connected")
+        case .negotiating: localized("Looking for the console…")
+        case .handshaking: localized("Setting up the tunnel…")
+        case .recovering: localized("Recovering the connection…")
+        case .waiting: localized("Retrying shortly…")
+        case .failed: localized("Couldn’t connect")
+        case .stopped: localized("Disconnected")
+        case .none: localized("The service isn’t running")
         }
     }
 }

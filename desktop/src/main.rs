@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod model;
+mod text;
 
 use model::{Preferences, Service, last_line};
 use serde::Serialize;
@@ -12,6 +13,7 @@ use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, LogicalSize, Manager, WebviewWindow, WindowEvent, include_image};
+use text::{Translation, text};
 use uniman::control::{Request, request};
 
 const TRAY: &str = "uniman";
@@ -36,6 +38,11 @@ fn snapshot(app: AppHandle) -> Snapshot {
     Snapshot { service, status, is_paired: session().is_some_and(|path| path.exists()) }
 }
 
+#[tauri::command]
+fn translation() -> &'static Translation {
+    text::current()
+}
+
 #[tauri::command(async)]
 fn pair(invite: String) -> Result<(), String> {
     launch(Command::new(command_line_tool()?).arg("pair").arg(invite.trim()))
@@ -43,7 +50,7 @@ fn pair(invite: String) -> Result<(), String> {
 
 #[tauri::command(async)]
 fn connect(preferences: Preferences) -> Result<(), String> {
-    launch(Command::new(command_line_tool()?).args(preferences.arguments()?))
+    launch(Command::new(command_line_tool()?).args(preferences.arguments().ok_or(text("no_network"))?))
 }
 
 #[tauri::command(async)]
@@ -60,7 +67,7 @@ fn install_service() -> Result<(), String> {
 
 #[tauri::command(async)]
 fn forget_pairing() -> Result<(), String> {
-    let path = session().ok_or("Nie znaleziono katalogu domowego")?;
+    let path = session().ok_or(text("no_home"))?;
     std::fs::remove_file(path).map_err(|error| error.to_string())
 }
 
@@ -83,7 +90,11 @@ fn quit(app: AppHandle) {
 
 fn launch(command: &mut Command) -> Result<(), String> {
     let output = command.stdin(Stdio::null()).output().map_err(|error| error.to_string())?;
-    if output.status.success() { Ok(()) } else { Err(last_line(&output.stderr)) }
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(last_line(&output.stderr).unwrap_or_else(|| text("command_failed").to_owned()))
+    }
 }
 
 fn command_line_tool() -> Result<PathBuf, String> {
@@ -117,8 +128,8 @@ fn show(app: &AppHandle) {
 }
 
 fn add_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Otwórz Unimana", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Zakończ", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", text("open"), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", text("quit"), true, None::<&str>)?;
     TrayIconBuilder::with_id(TRAY)
         .icon(icon(None))
         .tooltip("Uniman")
@@ -137,6 +148,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .invoke_handler(tauri::generate_handler![
             snapshot,
+            translation,
             pair,
             connect,
             disconnect,

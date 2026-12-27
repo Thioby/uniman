@@ -4,6 +4,14 @@
 <dict>
     <key>CFBundleIdentifier</key>
     <string>com.uniman.app</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>de</string>
+        <string>pl</string>
+    </array>
     <key>CFBundleName</key>
     <string>Uniman</string>
     <key>CFBundleIconFile</key>
