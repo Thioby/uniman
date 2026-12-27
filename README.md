@@ -40,6 +40,17 @@ UniFi Teleport gets you home without opening a single port. **uniman** does the 
 
 ## Get started
 
+Download the latest version:
+
+- **macOS** 13 or newer, Apple Silicon: [Uniman-macos-arm64.zip](https://github.com/Thioby/uniman/releases/latest/download/Uniman-macos-arm64.zip). Unzip it and move Uniman to Applications.
+- **Linux** x86_64, Ubuntu 22.04 or Debian 12 and newer: [Uniman-linux-amd64.deb](https://github.com/Thioby/uniman/releases/latest/download/Uniman-linux-amd64.deb). Install it with `sudo apt install ./Uniman-linux-amd64.deb`.
+
+The macOS app is not notarized by Apple, so macOS blocks it the first time. Open it once, then go to System Settings > Privacy & Security and choose Open Anyway.
+
+The app walks you through the rest: install the service, paste an invite from UniFi, connect.
+
+### Build it yourself
+
 **macOS** 13 or newer, with Rust and Xcode:
 
 ```sh
@@ -59,8 +70,6 @@ cargo install tauri-cli --locked
 ./desktop/build.sh --bundles deb      # or rpm
 sudo apt install ./target/release/bundle/deb/*.deb
 ```
-
-The app walks you through the rest: install the service, paste an invite from UniFi, connect.
 
 <div align="center"><img src=".github/linux.png" alt="uniman on Linux: pairing, choosing networks, connected" width="820"></div>
 
