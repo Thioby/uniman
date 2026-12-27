@@ -99,3 +99,7 @@ On Linux the service needs systemd, and members of the `sudo` or `wheel` group c
 [teleport-client](https://github.com/sinnet3000/teleport-client) showed that an independent client is possible. The tunnel is powered by [boringtun](https://github.com/cloudflare/boringtun).
 
 <sub>uniman is an independent project. It is not affiliated with or endorsed by Ubiquiti Inc. UniFi, Teleport and WiFiman are trademarks of Ubiquiti Inc.</sub>
+
+## License
+
+[MIT-NC](LICENSE): use, change and share it freely, but not for commercial purposes.

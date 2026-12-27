@@ -2,6 +2,7 @@
 name = "uniman-desktop"
 version = "0.1.4"
 edition = "2024"
+license-file = "../LICENSE"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
