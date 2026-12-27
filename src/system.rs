@@ -81,6 +81,14 @@ const EVERYTHING_IPV4: [&str; 8] =
 const EVERYTHING_IPV6: [&str; 8] =
     ["100::/8", "200::/7", "400::/6", "800::/5", "1000::/4", "2000::/3", "4000::/2", "8000::/1"];
 
+/// The address ranges home networks use: RFC 1918 and IPv6 unique local addresses.
+pub const PRIVATE_IPV4: [&str; 3] = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"];
+pub const PRIVATE_IPV6: [&str; 1] = ["fd00::/8"];
+
+pub fn parsed(networks: &[&str]) -> Vec<Cidr> {
+    networks.iter().map(|network| network.parse().expect("constant networks are valid")).collect()
+}
+
 #[derive(Debug, Clone)]
 pub enum Routing {
     Full,
@@ -96,7 +104,8 @@ impl Routing {
                 .map(|network| network.parse().expect("constant networks are valid"))
                 .collect(),
             Self::Split(networks) => {
-                let mut all = networks.clone();
+                let usable = |network: &&Cidr| has_ipv6 || network.network.is_ipv4();
+                let mut all: Vec<Cidr> = networks.iter().filter(usable).copied().collect();
                 for service in services.iter().filter(|service| service.is_ipv4() || has_ipv6) {
                     if !all.iter().any(|network| network.contains(*service)) {
                         all.push(Cidr::host(*service));

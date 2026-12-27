@@ -12,6 +12,8 @@
 "Selected Networks" = "Wybrane sieci";
 "All Traffic" = "Cały ruch";
 "Networks" = "Sieci";
+"Private IPv4 Networks" = "Prywatne sieci IPv4";
+"Private IPv6 Networks" = "Prywatne sieci IPv6";
 "Separate several networks with commas" = "Kilka sieci oddziel przecinkami";
 "DNS Domains (Optional)" = "Domeny DNS (opcjonalnie)";
 "Connect" = "Połącz";

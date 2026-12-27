@@ -36,7 +36,7 @@ UniFi Teleport gets you home without opening a single port. **uniman** does the 
 - **Leaves nothing behind.** Routes and DNS settings belong to the process. Even after `kill -9` the system cleans them up.
 - **Shows where your data went.** A speed graph of the last hour, and totals for the session, the day and the month (macOS for now). The daily totals stay on your Mac.
 - **Dual stack.** Finds a path to the console over IPv4 and IPv6, and carries IPv6 through the tunnel when the console assigns an IPv6 address.
-- **Split tunnel, properly.** Send only your home networks through the tunnel, with DNS for the domains you choose.
+- **Split tunnel, properly.** Send only the private IPv4 or IPv6 ranges, networks you pick, or both through the tunnel, with DNS for the domains you choose. The network you are on stays local, because its own route is more specific.
 
 ## Get started
 
@@ -74,6 +74,7 @@ sudo uniman install                                  # background service, once
 uniman pair https://teleport.ui.link/<UUID>          # pair with your console, once
 
 uniman up                                            # everything through the tunnel
+uniman up --private-ipv4 --private-ipv6             # only private networks
 uniman up --route 192.168.1.0/24 --dns home.arpa     # only your home network
 uniman status
 uniman down
@@ -93,6 +94,7 @@ On Linux the service needs systemd, and members of the `sudo` or `wheel` group c
 
 ## Good to know
 
+- The console does not tell clients which networks it has, so uniman cannot learn them. If your local network uses exactly the same range as home, that range stays local.
 - Relays offered by the console are supported. uniman does not allocate a relay of its own, so networks that use a different public address for every destination may not connect.
 - With all traffic routed, IPv6 stays outside the tunnel if the console does not assign an IPv6 address.
 

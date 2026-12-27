@@ -32,6 +32,10 @@ pub struct Preferences {
     pub routes_everything: bool,
     pub networks: String,
     pub domains: String,
+    #[serde(default, rename = "privateIPv4")]
+    pub private_ipv4: bool,
+    #[serde(default, rename = "privateIPv6")]
+    pub private_ipv6: bool,
 }
 
 impl Preferences {
@@ -41,12 +45,15 @@ impl Preferences {
         if self.routes_everything {
             return Some(arguments);
         }
+        let private = [(self.private_ipv4, "--private-ipv4"), (self.private_ipv6, "--private-ipv6")];
+        arguments.extend(private.iter().filter(|(chosen, _)| *chosen).map(|(_, option)| option.to_string()));
+        let has_private = arguments.len() > 1;
         for (option, text) in [("--route", &self.networks), ("--dns", &self.domains)] {
             for item in items(text) {
                 arguments.extend([option.to_owned(), item.to_owned()]);
             }
         }
-        items(&self.networks).next().map(|_| arguments)
+        (has_private || items(&self.networks).next().is_some()).then_some(arguments)
     }
 }
 
@@ -65,7 +72,13 @@ mod tests {
     use std::io::{Error, ErrorKind};
 
     fn preferences(routes_everything: bool, networks: &str, domains: &str) -> Preferences {
-        Preferences { routes_everything, networks: networks.into(), domains: domains.into() }
+        Preferences {
+            routes_everything,
+            networks: networks.into(),
+            domains: domains.into(),
+            private_ipv4: false,
+            private_ipv6: false,
+        }
     }
 
     #[test]
@@ -84,6 +97,26 @@ mod tests {
     #[test]
     fn empty_selection_never_turns_into_full_routing() {
         assert!(preferences(false, " , ", "").arguments().is_none());
+    }
+
+    #[test]
+    fn reads_the_preferences_the_page_saves() {
+        let page = r#"{"routesEverything":false,"networks":"","domains":"","privateIPv4":true,"privateIPv6":false}"#;
+        let preferences: Preferences = serde_json::from_str(page).unwrap();
+        assert!(preferences.private_ipv4 && !preferences.private_ipv6);
+        let earlier: Preferences = serde_json::from_str(r#"{"routesEverything":true,"networks":"","domains":""}"#).unwrap();
+        assert!(!earlier.private_ipv4);
+    }
+
+    #[test]
+    fn private_networks_alone_are_enough() {
+        let only_ipv6 = Preferences { private_ipv6: true, ..preferences(false, "", "") };
+        assert_eq!(only_ipv6.arguments().unwrap(), ["up", "--private-ipv6"]);
+        let both = Preferences { private_ipv4: true, private_ipv6: true, ..preferences(false, "100.64.0.0/10", "lan") };
+        assert_eq!(
+            both.arguments().unwrap(),
+            ["up", "--private-ipv4", "--private-ipv6", "--route", "100.64.0.0/10", "--dns", "lan"]
+        );
     }
 
     #[test]

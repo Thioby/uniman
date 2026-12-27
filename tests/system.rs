@@ -166,3 +166,17 @@ fn finds_linux_ipv6_default_interface_and_ignores_unreachable_routes() {
     assert_eq!(linux_default_interface_v6(&table).as_deref(), Some("eth0"));
     assert_eq!(linux_default_interface_v6(&row("ffffffff", "00200200", "lo")), None);
 }
+
+#[test]
+fn private_routing_leaves_public_addresses_and_ipv6_without_a_tunnel_address_outside() {
+    use uniman::system::{PRIVATE_IPV4, PRIVATE_IPV6, parsed};
+    let routing = Routing::Split([parsed(&PRIVATE_IPV4), parsed(&PRIVATE_IPV6)].concat());
+    let with_ipv6 = routing.networks(&[], true);
+    for address in ["10.1.2.3", "172.31.255.1", "192.168.188.1", "fd37:5753::1"] {
+        assert!(with_ipv6.iter().any(|network| network.contains(address.parse().unwrap())), "{address}");
+    }
+    for address in ["8.8.8.8", "172.32.0.1", "100.64.0.1", "2606:4700::1", "fe80::1"] {
+        assert!(!with_ipv6.iter().any(|network| network.contains(address.parse().unwrap())), "{address}");
+    }
+    assert!(routing.networks(&[], false).iter().all(|network| !network.contains("fd00::1".parse().unwrap())));
+}

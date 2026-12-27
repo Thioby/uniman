@@ -112,6 +112,15 @@ final class ConnectionPreferencesTests: XCTestCase {
     func testSplitTunnelWithoutNetworksIsIncomplete() {
         XCTAssertFalse(ConnectionPreferences(routesEverything: false, networks: " , ", domains: "").isComplete)
     }
+
+    func testPrivateNetworksAloneAreEnough() {
+        let preferences = ConnectionPreferences(
+            routesEverything: false, networks: "100.64.0.0/10", domains: "home.arpa", privateIPv4: true, privateIPv6: true)
+        XCTAssertTrue(ConnectionPreferences(routesEverything: false, networks: "", domains: "", privateIPv6: true).isComplete)
+        XCTAssertEqual(
+            preferences.arguments,
+            ["up", "--private-ipv4", "--private-ipv6", "--route", "100.64.0.0/10", "--dns", "home.arpa"])
+    }
 }
 
 final class DaemonTests: XCTestCase {

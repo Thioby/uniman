@@ -14,7 +14,9 @@ let isBusy = false;
 let isForgetting = false;
 
 const saved = JSON.parse(localStorage.getItem("preferences") ?? "null");
-const preferences = { routesEverything: false, networks: "192.168.1.0/24", domains: "", ...saved };
+const preferences = {
+  routesEverything: false, networks: "192.168.1.0/24", domains: "", privateIPv4: false, privateIPv6: false, ...saved,
+};
 
 function size(bytes) {
   const units = ["B", "KB", "MB", "GB", "TB"];
@@ -70,7 +72,8 @@ function render() {
   for (const button of document.querySelectorAll(".primary, #rebuilt-button")) button.disabled = isBusy;
   element("pairing").querySelector("button").disabled = isBusy || !element("invite").value.trim();
   element("choice").querySelector("button").disabled =
-    isBusy || (!preferences.routesEverything && !/[^\s,]/.test(preferences.networks));
+    isBusy || (!preferences.routesEverything && !preferences.privateIPv4 && !preferences.privateIPv6 &&
+      !/[^\s,]/.test(preferences.networks));
 
   const canForget = isReady && isPaired && !isActive;
   if (!canForget) isForgetting = false;
@@ -108,6 +111,10 @@ element("networks").value = preferences.networks;
 element("domains").value = preferences.domains;
 for (const name of ["networks", "domains"]) {
   element(name).addEventListener("input", (event) => change(name, event.target.value));
+}
+for (const name of ["privateIPv4", "privateIPv6"]) {
+  element(name).checked = preferences[name];
+  element(name).addEventListener("change", (event) => change(name, event.target.checked));
 }
 for (const option of document.querySelectorAll("[name=traffic]")) {
   option.checked = (option.value === "everything") === preferences.routesEverything;
