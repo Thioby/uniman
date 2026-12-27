@@ -129,7 +129,7 @@ public struct PanelView: View {
     }
 
     private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).frame(maxWidth: .infinity) }
+        Button(title, action: action)
             .buttonStyle(PrimaryButtonStyle())
             .disabled(model.isBusy)
     }
@@ -188,23 +188,19 @@ public struct PanelView: View {
     }
 }
 
-/// The system's prominent button keeps the title colour it drew before the appearance changed, so after a switch
-/// between light and dark its title vanishes until it is pressed. This one is drawn by SwiftUI and follows the change.
+/// The system's prominent button can lose its title: after a switch between light and dark it keeps the colour it
+/// drew before, and with the Graphite accent in Dark Mode the title stayed blank even after a fresh start. This one is
+/// drawn by SwiftUI: white text on the accent colour, which follows appearance changes and stays legible with every accent.
 private struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body)
-            .foregroundStyle(isEnabled ? AnyShapeStyle(Color.white) : AnyShapeStyle(.tertiary))
-            .padding(.vertical, 7)
-            .padding(.horizontal, 12)
-            .background {
-                Capsule().fill(isEnabled ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
-            }
-            .overlay {
-                if configuration.isPressed { Capsule().fill(.black.opacity(0.15)) }
-            }
+            .font(.body.weight(.medium))
+            .foregroundStyle(isEnabled ? AnyShapeStyle(Color.white) : AnyShapeStyle(.secondary))
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .background(isEnabled ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Capsule())
     }
 }
