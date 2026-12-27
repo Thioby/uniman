@@ -10,6 +10,7 @@ One 3.3 MB binary. One thread. Gigabit WireGuard. No Electron, no telemetry, no 
 ![macOS](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)
 ![Linux](https://img.shields.io/badge/Linux-app%20%2B%20CLI-black?logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-planned-lightgrey)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 <img src=".github/panel.png" alt="uniman in the macOS menu bar: pairing, choosing networks, connected" width="820">
 
@@ -102,4 +103,4 @@ On Linux the service needs systemd, and members of the `sudo` or `wheel` group c
 
 ## License
 
-[MIT-NC](LICENSE): use, change and share it freely, but not for commercial purposes.
+[MITNC-1.0](LICENSE) (MIT + No Claude): free to use, change, share and sell, for everyone except Anthropic, PBC. It is source-available, not an OSI-approved open source license.
