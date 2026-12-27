@@ -129,9 +129,8 @@ public struct PanelView: View {
     }
 
     private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).frame(maxWidth: .infinity) }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+        Button(title, action: action)
+            .buttonStyle(PrimaryButtonStyle())
             .disabled(model.isBusy)
     }
 
@@ -186,5 +185,70 @@ public struct PanelView: View {
         case .stopped: "Rozłączono"
         case .none: "Usługa nie działa"
         }
+    }
+}
+
+/// The system's prominent button can lose its title: after a switch between light and dark it keeps the colour it
+/// drew before, and with the Graphite accent in Dark Mode the title stayed blank even after a fresh start. This one is
+/// drawn by SwiftUI on the accent colour, so it follows appearance changes, and picks a title colour that stays legible.
+private struct PrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PrimaryButton(configuration: configuration)
+    }
+}
+
+private struct PrimaryButton: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.controlActiveState) private var activeState
+    /// Changes when the user picks another accent colour, so the title colour is chosen again.
+    @State private var accentChanges = 0
+
+    var body: some View {
+        configuration.label
+            .font(.body.weight(.medium))
+            .foregroundStyle(title)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .background(isEnabled ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary), in: Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Capsule())
+            .onReceive(NotificationCenter.default.publisher(for: NSColor.systemColorsDidChangeNotification)) { _ in
+                accentChanges += 1
+            }
+    }
+
+    private var title: AnyShapeStyle {
+        guard isEnabled else { return AnyShapeStyle(.secondary) }
+        // An inactive window draws the accent grey, which white stays legible on.
+        guard activeState != .inactive, AccentContrast.wantsDarkTitle(on: accent) else { return AnyShapeStyle(Color.white) }
+        return AnyShapeStyle(Color.black)
+    }
+
+    private var accent: NSColor {
+        _ = accentChanges
+        var color = NSColor.controlAccentColor
+        NSAppearance(named: colorScheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+            color = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? .controlAccentColor
+        }
+        return color
+    }
+}
+
+/// White reads well on most accent colours, but not on bright ones like yellow.
+enum AccentContrast {
+    static func wantsDarkTitle(on color: NSColor) -> Bool {
+        luminance(of: color) > 0.5
+    }
+
+    /// The relative luminance from WCAG: 0 for black, 1 for white.
+    static func luminance(of color: NSColor) -> Double {
+        guard let srgb = color.usingColorSpace(.sRGB) else { return 0 }
+        func linear(_ value: CGFloat) -> Double {
+            let value = Double(value)
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(srgb.redComponent) + 0.7152 * linear(srgb.greenComponent)
+            + 0.0722 * linear(srgb.blueComponent)
     }
 }
