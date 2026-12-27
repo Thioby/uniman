@@ -104,3 +104,24 @@ final class DaemonTests: XCTestCase {
         XCTAssertNoThrow(try daemon.disconnect())
     }
 }
+
+final class AccentContrastTests: XCTestCase {
+    func testOnlyBrightAccentsGetADarkTitle() {
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
+                XCTAssertTrue(AccentContrast.wantsDarkTitle(on: .systemYellow), "yellow, \(name.rawValue)")
+                for (accent, color) in [
+                    ("blue", NSColor.systemBlue), ("purple", .systemPurple), ("pink", .systemPink), ("red", .systemRed),
+                    ("orange", .systemOrange), ("green", .systemGreen), ("graphite", .systemGray),
+                ] {
+                    XCTAssertFalse(AccentContrast.wantsDarkTitle(on: color), "\(accent), \(name.rawValue)")
+                }
+            }
+        }
+    }
+
+    func testLuminanceSpansBlackToWhite() {
+        XCTAssertEqual(AccentContrast.luminance(of: .black), 0, accuracy: 0.001)
+        XCTAssertEqual(AccentContrast.luminance(of: .white), 1, accuracy: 0.001)
+    }
+}
