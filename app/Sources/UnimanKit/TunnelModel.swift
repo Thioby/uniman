@@ -18,13 +18,15 @@ public final class TunnelModel: ObservableObject {
     private let tool: CommandLineTool
     private let sessionFile: URL
     private let version: String
-    private let build: String?
+    private let executable: URL
+    private var build: String?
 
     public init(socketPath: String, executable: URL, sessionFile: URL, version: String) {
         daemon = Daemon(socketPath: socketPath)
         tool = CommandLineTool(executable: executable)
         self.sessionFile = sessionFile
         self.version = version
+        self.executable = executable
         build = Self.fingerprint(of: executable)
         isPaired = FileManager.default.fileExists(atPath: sessionFile.path)
     }
@@ -50,7 +52,7 @@ public final class TunnelModel: ObservableObject {
         do {
             let latest = try await Task.detached { try daemon.status() }.value
             if latest != status { status = latest }
-            update(service: Self.service(for: latest, version: version, build: build))
+            update(service: service(for: latest))
             let latestTraffic = await Task.detached { try? daemon.traffic() }.value
             if latestTraffic != traffic { traffic = latestTraffic }
         } catch {
@@ -65,6 +67,15 @@ public final class TunnelModel: ObservableObject {
     nonisolated static func service(for status: TunnelStatus, version: String, build: String?) -> Service {
         if status.version != version { return .outdated }
         return build == nil || status.build == build ? .ready : .rebuilt
+    }
+
+    /// Reads the bundled uniman's fingerprint again: the app may have been replaced while it ran.
+    func rereadBuild() {
+        build = Self.fingerprint(of: executable)
+    }
+
+    func service(for status: TunnelStatus) -> Service {
+        Self.service(for: status, version: version, build: build)
     }
 
     /// Matches `uniman::fingerprint`: the first 16 bytes of the binary's SHA-256, in hex.
@@ -95,13 +106,13 @@ public final class TunnelModel: ObservableObject {
     }
 
     func installService() {
-        perform { [tool] in
+        perform(afterwards: rereadBuild) { [tool] in
             try await tool.runAsAdministrator("install")
             try await Task.sleep(for: .seconds(1))
         }
     }
 
-    private func perform(_ action: @escaping () async throws -> Void) {
+    private func perform(afterwards: (() -> Void)? = nil, _ action: @escaping () async throws -> Void) {
         isBusy = true
         problem = nil
         Task {
@@ -110,6 +121,7 @@ public final class TunnelModel: ObservableObject {
             } catch {
                 problem = error.localizedDescription
             }
+            afterwards?()
             isPaired = FileManager.default.fileExists(atPath: sessionFile.path)
             await refresh()
             isBusy = false

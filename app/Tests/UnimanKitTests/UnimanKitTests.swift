@@ -28,6 +28,21 @@ final class TunnelStatusTests: XCTestCase {
         XCTAssertEqual(TunnelModel.service(for: try status("cd"), version: "0.1.5", build: "ab"), .outdated)
     }
 
+    @MainActor
+    func testRereadsTheBuildOfAReplacedApp() throws {
+        let tool = FileManager.default.temporaryDirectory.appendingPathComponent("uniman-replaced-\(getpid())")
+        try Data("old".utf8).write(to: tool)
+        defer { try? FileManager.default.removeItem(at: tool) }
+        let model = TunnelModel(socketPath: "/nonexistent", executable: tool,
+                                sessionFile: tool.appendingPathExtension("session"), version: "0.1.4")
+        try Data("new".utf8).write(to: tool)
+        let installed = try TunnelStatus.decode(Data(
+            #"{"version":"0.1.4","state":"stopped","mtu":0,"received_bytes":0,"sent_bytes":0,"build":"\#(TunnelModel.fingerprint(of: tool)!)"}"#.utf8))
+        XCTAssertEqual(model.service(for: installed), .rebuilt)
+        model.rereadBuild()
+        XCTAssertEqual(model.service(for: installed), .ready)
+    }
+
     func testFingerprintMatchesTheServiceFormat() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("uniman-fingerprint-\(getpid())")
         try Data("uniman".utf8).write(to: file)
