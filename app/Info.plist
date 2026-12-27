@@ -6,6 +6,8 @@
     <string>com.uniman.app</string>
     <key>CFBundleName</key>
     <string>Uniman</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleExecutable</key>
     <string>UnimanApp</string>
     <key>CFBundlePackageType</key>
