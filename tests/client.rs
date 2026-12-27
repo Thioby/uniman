@@ -389,7 +389,10 @@ fn retries_ipv4_after_ipv6_answered() {
 }
 
 fn assert_reflex_for_each_family(lost_ipv4: usize) {
-    let Some(port) = dual_stack_stun_server(lost_ipv4) else { return };
+    let Some(port) = dual_stack_stun_server(lost_ipv4) else {
+        eprintln!("skipped: localhost does not resolve to 127.0.0.1 and ::1");
+        return;
+    };
     let relays = Relays {
         remembered: None,
         current: Some(json!([{"urls": [format!("stun:localhost:{port}")]}])),

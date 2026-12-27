@@ -2,7 +2,7 @@ use boringtun::noise::{Tunn, TunnResult};
 use boringtun::x25519::{PublicKey, StaticSecret};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use serde_json::{Value, json};
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
@@ -27,12 +27,16 @@ pub fn stun_server() -> SocketAddr {
 }
 
 /// Answers on 127.0.0.1 and ::1 with the same port, ignoring the first `lost_ipv4` requests over IPv4.
-/// Returns None where the loopback has no IPv6.
+/// Returns None where `localhost` does not resolve to both, as on hosts that map it to 127.0.0.1 only.
 pub fn dual_stack_stun_server(lost_ipv4: usize) -> Option<u16> {
     for _ in 0..20 {
         let ipv4 = UdpSocket::bind("127.0.0.1:0").unwrap();
         let port = ipv4.local_addr().unwrap().port();
         if let Ok(ipv6) = UdpSocket::bind(("::1", port)) {
+            let resolved: Vec<SocketAddr> = ("localhost", port).to_socket_addrs().ok()?.collect();
+            if !resolved.contains(&ipv4.local_addr().unwrap()) || !resolved.contains(&ipv6.local_addr().unwrap()) {
+                return None;
+            }
             std::thread::spawn(move || reflect_addresses(ipv4, lost_ipv4));
             std::thread::spawn(move || reflect_addresses(ipv6, 0));
             return Some(port);
