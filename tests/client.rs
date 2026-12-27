@@ -9,7 +9,7 @@ use std::io;
 use std::net::IpAddr;
 use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::net::UnixDatagram;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use uniman::client::{Host, Plan, Settings, Status, run};
@@ -25,6 +25,7 @@ struct FakeHost {
     mtu: Arc<Mutex<usize>>,
     network_changed: Arc<AtomicBool>,
     dns: Arc<Mutex<Vec<IpAddr>>>,
+    route_updates: Arc<AtomicUsize>,
 }
 
 impl Host for FakeHost {
@@ -47,6 +48,11 @@ impl Host for FakeHost {
     fn dns_servers(&mut self) -> Vec<IpAddr> {
         self.dns.lock().unwrap().clone()
     }
+    fn update_routes(&mut self, plan: &Plan) -> io::Result<()> {
+        self.route_updates.fetch_add(1, Ordering::SeqCst);
+        self.plans.lock().unwrap().push(plan.clone());
+        Ok(())
+    }
 }
 
 struct Scenario {
@@ -56,6 +62,7 @@ struct Scenario {
     mtu: Arc<Mutex<usize>>,
     network_changed: Arc<AtomicBool>,
     dns: Arc<Mutex<Vec<IpAddr>>>,
+    route_updates: Arc<AtomicUsize>,
     status: Arc<Mutex<Status>>,
     stop: &'static AtomicBool,
     client: std::thread::JoinHandle<Result<(), String>>,
@@ -155,12 +162,14 @@ fn launch(relays: Relays, routing: Routing, server_overrides: Value, local_dns: 
     let status = Arc::new(Mutex::new(Status::default()));
     let stop: &'static AtomicBool = Box::leak(Box::default());
     let dns = Arc::new(Mutex::new(local_dns));
+    let route_updates = Arc::new(AtomicUsize::new(0));
     let mut host = FakeHost {
         device,
         plans: Arc::clone(&plans),
         mtu: Arc::clone(&mtu),
         network_changed: Arc::clone(&network_changed),
         dns: Arc::clone(&dns),
+        route_updates: Arc::clone(&route_updates),
     };
     let settings = settings(&broker.url, routing);
     let relays = settings.relays.clone();
@@ -169,7 +178,7 @@ fn launch(relays: Relays, routing: Routing, server_overrides: Value, local_dns: 
     }
     let shared = status.clone();
     let client = std::thread::spawn(move || run(&settings, &mut host, &shared, stop));
-    Scenario { applications, console, plans, mtu, network_changed, dns, status, stop, client, relays }
+    Scenario { applications, console, plans, mtu, network_changed, dns, route_updates, status, stop, client, relays }
 }
 
 fn packet(destination: [u8; 4], marker: u8) -> Vec<u8> {
@@ -331,6 +340,7 @@ fn a_failed_attempt_keeps_the_remembered_relays() {
         mtu: Arc::default(),
         network_changed: Arc::default(),
         dns: Arc::default(),
+        route_updates: Arc::default(),
     };
     let settings = settings("http://127.0.0.1:1", Routing::Full);
     let relays = relay_configuration("current");
@@ -419,6 +429,37 @@ fn moves_a_new_local_dns_server_out_of_the_routes_while_reconnecting() {
     scenario.wait_until(15, |scenario| !routes(&last(scenario), "10.1.0.53"));
     assert_eq!(scenario.console.connections.load(Ordering::SeqCst), 1, "routes moved before reconnecting");
     assert!(routes(&last(&scenario), "10.1.0.52"));
+    assert!(scenario.route_updates.load(Ordering::SeqCst) >= 1, "only the routes changed");
+    scenario.finish();
+}
+
+#[test]
+fn moves_a_new_local_dns_server_out_of_the_routes_when_the_network_changes() {
+    let scenario = start_on_network_with_dns(private_ipv4(), &["192.168.178.1"]);
+    scenario.wait_connected();
+    *scenario.dns.lock().unwrap() = vec!["10.1.0.53".parse().unwrap()];
+    scenario.network_changed.store(true, Ordering::SeqCst);
+    let last = |scenario: &Scenario| scenario.plans.lock().unwrap().last().cloned().unwrap();
+    scenario.wait_until(3, |scenario| !routes(&last(scenario), "10.1.0.53"));
+    assert!(routes(&last(&scenario), "192.168.178.1"), "the old network's DNS server is routed again");
+    assert_eq!(scenario.console.connections.load(Ordering::SeqCst), 1);
+    assert_eq!(scenario.route_updates.load(Ordering::SeqCst), 1);
+    scenario.wait_connected();
+    assert!(scenario.round_trips([10, 1, 0, 52], 6));
+    assert_eq!(scenario.console.connections.load(Ordering::SeqCst), 1, "the tunnel survived the network change");
+    scenario.finish();
+}
+
+#[test]
+fn picks_up_a_dns_server_that_arrives_after_the_network_change() {
+    let scenario = start_on_network_with_dns(private_ipv4(), &[]);
+    scenario.wait_connected();
+    scenario.network_changed.store(true, Ordering::SeqCst);
+    std::thread::sleep(Duration::from_secs(1));
+    *scenario.dns.lock().unwrap() = vec!["10.1.0.53".parse().unwrap()];
+    let last = |scenario: &Scenario| scenario.plans.lock().unwrap().last().cloned().unwrap();
+    scenario.wait_until(8, |scenario| !routes(&last(scenario), "10.1.0.53"));
+    assert_eq!(scenario.console.connections.load(Ordering::SeqCst), 1);
     scenario.finish();
 }
 
@@ -501,6 +542,7 @@ fn still_asks_for_connection_without_stun_server() {
         mtu: Arc::default(),
         network_changed: Arc::default(),
         dns: Arc::default(),
+        route_updates: Arc::default(),
     };
     let settings = settings(&broker.url, Routing::Full);
     let stop: &'static AtomicBool = Box::leak(Box::default());

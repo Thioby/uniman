@@ -1,7 +1,8 @@
 use std::net::IpAddr;
 use uniman::system::{
     Cidr, Routing, interface_commands, ip_commands, is_required_interface_command, linux_default_interface_v4, linux_default_interface_v6,
-    physical_default_interface, resolv_conf_servers, resolvectl_servers, route_commands, scutil_servers,
+    ip_route_commands, physical_default_interface, resolv_conf_servers, resolvectl_servers, route_changes, route_commands,
+    route_delete_commands, scutil_servers,
 };
 
 fn cidr(text: &str) -> Cidr {
@@ -236,4 +237,17 @@ fn reads_dns_servers_from_scutil() {
                   if_index : 14 (en0)\n  flags    : Scoped\n";
     assert_eq!(scutil_servers(output, "en0"), ips(&["10.1.0.53", "2001:db8::53"]));
     assert_eq!(scutil_servers(output, "en1"), ips(&[]));
+}
+
+#[test]
+fn changes_only_the_routes_that_differ() {
+    let old = [cidr("10.0.0.0/8"), cidr("192.168.0.0/16")];
+    let mut new = cidr("10.0.0.0/8").without("10.1.0.53".parse().unwrap());
+    new.push(cidr("192.168.0.0/16"));
+    let (added, removed) = route_changes(&old, &new);
+    assert_eq!(added.len(), 24);
+    assert_eq!(removed, [cidr("10.0.0.0/8")]);
+    assert_eq!(route_changes(&new, &new), (vec![], vec![]));
+    assert_eq!(route_delete_commands("utun9", &removed), ["-n delete -inet -net 10.0.0.0/8 -interface utun9"]);
+    assert_eq!(ip_route_commands("del", "uniman0", &[cidr("fd00::/8")]), ["-6 route del fd00::/8 dev uniman0"]);
 }

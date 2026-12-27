@@ -4,7 +4,8 @@ use crate::client::{Host, Plan};
 use crate::echo::SAFE_MTU;
 use crate::log::log;
 use crate::system::{
-    interface_commands, is_required_interface_command, physical_default_interface, route_commands, scutil_servers,
+    interface_commands, is_required_interface_command, physical_default_interface, route_changes, route_commands,
+    route_delete_commands, scutil_servers,
 };
 use crate::unix::{
     NetworkWatch, check, clock, execute, interface_index, interface_mtu, open_descriptor, set_interface_mtu,
@@ -94,8 +95,22 @@ impl Host for SystemHost {
 
     fn dns_servers(&mut self) -> Vec<IpAddr> {
         let Some(interface) = &self.uplink_name else { return vec![] };
-        let Ok(output) = Command::new("/usr/sbin/scutil").arg("--dns").stdin(Stdio::null()).output() else { return vec![] };
-        scutil_servers(&String::from_utf8_lossy(&output.stdout), interface)
+        let output = Command::new("/usr/sbin/scutil").arg("--dns").stdin(Stdio::null()).output();
+        output.map_or_else(|_| vec![], |output| scutil_servers(&String::from_utf8_lossy(&output.stdout), interface))
+    }
+
+    fn update_routes(&mut self, plan: &Plan) -> io::Result<()> {
+        let Some(attached) = &mut self.attached else { return Ok(()) };
+        let (added, removed) = route_changes(&attached.plan.networks, &plan.networks);
+        let adds = route_commands(&attached.name, &added);
+        for command in adds.into_iter().chain(route_delete_commands(&attached.name, &removed)) {
+            if let Err(error) = execute("/sbin/route", &command) {
+                log!("route {command}: {error}");
+            }
+        }
+        log!("routes updated: {} added, {} removed", added.len(), removed.len());
+        attached.plan = plan.clone();
+        Ok(())
     }
 
     fn network_changed(&mut self) -> bool {

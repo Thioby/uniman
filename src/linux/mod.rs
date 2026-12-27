@@ -4,7 +4,8 @@ use crate::client::{Host, Plan};
 use crate::echo::SAFE_MTU;
 use crate::log::log;
 use crate::system::{
-    ip_commands, linux_default_interface_v4, linux_default_interface_v6, resolv_conf_servers, resolvectl_servers,
+    ip_commands, ip_route_commands, linux_default_interface_v4, linux_default_interface_v6, resolv_conf_servers,
+    resolvectl_servers, route_changes,
 };
 use crate::unix::{
     NetworkWatch, check, clock, execute, execute_each, interface_index, interface_mtu, interface_request,
@@ -102,6 +103,20 @@ impl Host for SystemHost {
             Ok(output) if output.status.success() => resolvectl_servers(&String::from_utf8_lossy(&output.stdout), interface),
             _ => resolv_conf_servers(&fs::read_to_string("/etc/resolv.conf").unwrap_or_default()),
         }
+    }
+
+    fn update_routes(&mut self, plan: &Plan) -> io::Result<()> {
+        let Some(attached) = &mut self.attached else { return Ok(()) };
+        let (added, removed) = route_changes(&attached.plan.networks, &plan.networks);
+        let adds = ip_route_commands("add", &attached.name, &added);
+        for command in adds.into_iter().chain(ip_route_commands("del", &attached.name, &removed)) {
+            if let Err(error) = execute("ip", &command) {
+                log!("ip {command}: {error}");
+            }
+        }
+        log!("routes updated: {} added, {} removed", added.len(), removed.len());
+        attached.plan = plan.clone();
+        Ok(())
     }
 
     fn network_changed(&mut self) -> bool {

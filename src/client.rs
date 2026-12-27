@@ -51,6 +51,8 @@ pub trait Host {
     fn network_changed(&mut self) -> bool;
     /// The DNS servers of the network the computer is on, outside the tunnel.
     fn dns_servers(&mut self) -> Vec<IpAddr>;
+    /// Changes only the routes of the attached tunnel to `plan`'s, adding before removing, and keeps the interface.
+    fn update_routes(&mut self, plan: &Plan) -> io::Result<()>;
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -90,15 +92,16 @@ pub fn run(
         let uplink = host.uplink();
         let local_dns = host.dns_servers();
         if let Some(plan) = &mut attached {
-            keep_local_dns_outside(plan, settings, &local_dns, host);
+            keep_local_dns_outside(plan, &settings.routing, &local_dns, host);
         }
         let broker = Broker::through(uplink, &settings.broker_url, stop);
         match negotiate(&broker, uplink, settings, stop) {
             Ok(link) => {
                 let endpoint = link.endpoint;
-                let plan = plan(settings, &link.response, &local_dns);
-                attached = Some(plan.clone());
-                match carry(link, &plan, &settings.routing, host, status, stop) {
+                let mut plan = plan(settings, &link.response, &local_dns);
+                let exit = carry(link, &mut plan, &settings.routing, host, status, stop);
+                attached = Some(plan);
+                match exit {
                     Exit::Stopped => break,
                     Exit::Failed(reason) => return Err(reason),
                     Exit::Lost => {
@@ -132,15 +135,17 @@ fn wait_for_network(limit: Duration, host: &mut dyn Host, stop: &AtomicBool) {
     }
 }
 
-/// The tunnel's routes stay up while reconnecting. When the network's DNS servers change, for example on another Wi-Fi,
-/// they move out of the routes at once: otherwise looking up the broker goes into the dead tunnel and never succeeds.
-fn keep_local_dns_outside(plan: &mut Plan, settings: &Settings, local_dns: &[IpAddr], host: &mut dyn Host) {
-    let networks = settings.routing.networks(&plan.dns, plan.tunnel_ipv6().is_some(), local_dns);
-    if networks != plan.networks {
-        plan.networks = networks;
-        if let Err(error) = host.attach(plan) {
-            log!("cannot update the routes: {error}");
-        }
+/// Moves the network's DNS servers out of the tunnel's routes when they changed, for example on another Wi-Fi or a
+/// plugged-in cable. Otherwise every lookup goes into the tunnel, and while reconnecting, so does the broker's.
+pub(crate) fn keep_local_dns_outside(plan: &mut Plan, routing: &Routing, local_dns: &[IpAddr], host: &mut dyn Host) {
+    let networks = routing.networks(&plan.dns, plan.tunnel_ipv6().is_some(), local_dns);
+    if networks == plan.networks {
+        return;
+    }
+    let updated = Plan { networks, ..plan.clone() };
+    match host.update_routes(&updated) {
+        Ok(()) => *plan = updated,
+        Err(error) => log!("cannot update the routes: {error}"),
     }
 }
 

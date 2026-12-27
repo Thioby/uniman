@@ -156,11 +156,37 @@ impl Routing {
 }
 
 pub fn route_commands(interface: &str, networks: &[Cidr]) -> Vec<String> {
+    macos_route_commands("add", interface, networks)
+}
+
+pub fn route_delete_commands(interface: &str, networks: &[Cidr]) -> Vec<String> {
+    macos_route_commands("delete", interface, networks)
+}
+
+fn macos_route_commands(action: &str, interface: &str, networks: &[Cidr]) -> Vec<String> {
     networks
         .iter()
         .map(|network| {
             let family = if network.network.is_ipv4() { "-inet" } else { "-inet6" };
-            format!("-n add {family} -net {network} -interface {interface}")
+            format!("-n {action} {family} -net {network} -interface {interface}")
+        })
+        .collect()
+}
+
+/// The routes to add and to remove to get from `old` to `new`. Adding before removing leaves no gap.
+pub fn route_changes(old: &[Cidr], new: &[Cidr]) -> (Vec<Cidr>, Vec<Cidr>) {
+    let added = new.iter().filter(|network| !old.contains(network)).copied().collect();
+    let removed = old.iter().filter(|network| !new.contains(network)).copied().collect();
+    (added, removed)
+}
+
+/// `ip` commands that add (`add`) or remove (`del`) routes through `interface`.
+pub fn ip_route_commands(action: &str, interface: &str, networks: &[Cidr]) -> Vec<String> {
+    networks
+        .iter()
+        .map(|network| {
+            let family = if network.network.is_ipv4() { "-4" } else { "-6" };
+            format!("{family} route {action} {network} dev {interface}")
         })
         .collect()
 }
@@ -284,10 +310,7 @@ pub fn ip_commands(
         }
         _ => {}
     }
-    for network in networks {
-        let family = if network.network.is_ipv4() { "-4" } else { "-6" };
-        commands.push(format!("{family} route add {network} dev {interface}"));
-    }
+    commands.extend(ip_route_commands("add", interface, networks));
     commands
 }
 
