@@ -83,9 +83,23 @@ fn configures_assigned_ipv6_address_once() {
         [
             "link set dev uniman0 mtu 1280 up",
             "-6 address add fd00:2::2/128 dev uniman0 nodad",
-            "-6 address add fd00::2/120 dev uniman0 nodad",
+            "-6 address add fd00::2/120 dev uniman0 nodad preferred_lft 0",
         ]
     );
+}
+
+#[test]
+fn keeps_the_assigned_ipv6_address_as_source() {
+    let commands = interface_commands(
+        "utun9",
+        None,
+        Some("fd00:2::2".parse().unwrap()),
+        Some(("fd00::2".parse().unwrap(), 120)),
+        1280,
+    );
+    assert_eq!(commands[2], "utun9 inet6 fd00::2 prefixlen 120 alias pltime 0");
+    let alone = interface_commands("utun9", None, None, Some(("fd00::2".parse().unwrap(), 120)), 1280);
+    assert_eq!(alone[1], "utun9 inet6 fd00::2 prefixlen 120 alias");
 }
 
 #[test]

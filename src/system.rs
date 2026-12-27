@@ -145,7 +145,10 @@ pub fn interface_commands(
         }
         Some((IpAddr::V6(ip), prefix)) if ipv6 != Some(ip) => {
             let prefix = if prefix == 0 { 120 } else { prefix };
-            commands.push(format!("{interface} inet6 {ip} prefixlen {prefix} alias"));
+            // No preferred lifetime, so the system takes the assigned address as source and keeps this one for the echo.
+            // macOS accepts `deprecated` here but ignores it; with `pltime 0` the address is deprecated within a second.
+            let deprecated = if ipv6.is_some() { " pltime 0" } else { "" };
+            commands.push(format!("{interface} inet6 {ip} prefixlen {prefix} alias{deprecated}"));
         }
         _ => {}
     }
@@ -188,7 +191,9 @@ pub fn ip_commands(
         }
         Some((IpAddr::V6(ip), prefix)) if ipv6 != Some(ip) => {
             let prefix = if prefix == 0 { 120 } else { prefix };
-            commands.push(format!("-6 address add {ip}/{prefix} dev {interface} nodad"));
+            // Not preferred, so the system takes the assigned address as source and keeps this one for the echo.
+            let deprecated = if ipv6.is_some() { " preferred_lft 0" } else { "" };
+            commands.push(format!("-6 address add {ip}/{prefix} dev {interface} nodad{deprecated}"));
         }
         _ => {}
     }
