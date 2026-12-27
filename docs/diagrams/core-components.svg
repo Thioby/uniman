@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 1235 1108" width="1235" height="1108" font-family="Helvetica, Arial, sans-serif">
+<rect x="16" y="16" width="1235" height="1108" fill="#ffffff"/>
+<rect x="40" y="40" width="1160" height="140" rx="10" fill="none" stroke="#1971c2" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="54" y="63.5" font-size="14" text-anchor="start" fill="#1971c2">Front ends · unprivileged</text>
+<rect x="60" y="85" width="350" height="70" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="235.0" y="115.9" font-size="16" text-anchor="middle" fill="#1e1e1e">macOS menu bar app</text>
+<text x="235.0" y="136.1" font-size="12" text-anchor="middle" fill="#495057">app/ · Swift, SwiftUI</text>
+<rect x="445" y="85" width="350" height="70" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="620.0" y="115.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Linux desktop app</text>
+<text x="620.0" y="136.1" font-size="12" text-anchor="middle" fill="#495057">desktop/ · Rust, Tauri 2</text>
+<rect x="830" y="85" width="350" height="70" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="1005.0" y="115.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Command line</text>
+<text x="1005.0" y="136.1" font-size="12" text-anchor="middle" fill="#495057">src/main.rs · src/cli.rs</text>
+<rect x="40" y="230" width="1160" height="140" rx="10" fill="none" stroke="#f08c00" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="54" y="253.5" font-size="14" text-anchor="start" fill="#f08c00">Control plane · inside the service process</text>
+<rect x="60" y="275" width="265" height="70" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="192.5" y="298.4" font-size="16" text-anchor="middle" fill="#1e1e1e">control.rs</text>
+<text x="192.5" y="318.6" font-size="12" text-anchor="middle" fill="#495057">socket server and Switch:</text>
+<text x="192.5" y="333.6" font-size="12" text-anchor="middle" fill="#495057">up · down · status · traffic</text>
+<rect x="345" y="275" width="265" height="70" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="477.5" y="298.4" font-size="16" text-anchor="middle" fill="#1e1e1e">daemon.rs</text>
+<text x="477.5" y="318.6" font-size="12" text-anchor="middle" fill="#495057">keep_connecting(): one</text>
+<text x="477.5" y="333.6" font-size="12" text-anchor="middle" fill="#495057">connection after another</text>
+<rect x="630" y="275" width="265" height="70" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="762.5" y="298.4" font-size="16" text-anchor="middle" fill="#1e1e1e">session.rs</text>
+<text x="762.5" y="318.6" font-size="12" text-anchor="middle" fill="#495057">token + secret,</text>
+<text x="762.5" y="333.6" font-size="12" text-anchor="middle" fill="#495057">written atomically, 0600</text>
+<rect x="915" y="275" width="265" height="70" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="1047.5" y="298.4" font-size="16" text-anchor="middle" fill="#1e1e1e">traffic.rs</text>
+<text x="1047.5" y="318.6" font-size="12" text-anchor="middle" fill="#495057">per-day totals, ten-second</text>
+<text x="1047.5" y="333.6" font-size="12" text-anchor="middle" fill="#495057">samples for the last hour</text>
+<rect x="40" y="420" width="1160" height="120" rx="10" fill="none" stroke="#e8590c" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="54" y="443.5" font-size="14" text-anchor="start" fill="#e8590c">Connection lifecycle</text>
+<rect x="60" y="462" width="1120" height="60" rx="10" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
+<text x="620.0" y="487.9" font-size="16" text-anchor="middle" fill="#1e1e1e">client.rs</text>
+<text x="620.0" y="508.1" font-size="12" text-anchor="middle" fill="#495057">run(): wait for the gateway → negotiate → carry → back off and repeat · builds the Plan · publishes Status</text>
+<rect x="40" y="590" width="520" height="320" rx="10" fill="none" stroke="#6741d9" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="54" y="613.5" font-size="14" text-anchor="start" fill="#6741d9">Negotiation · signalling and path discovery</text>
+<rect x="60" y="635" width="225" height="70" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="172.5" y="658.4" font-size="16" text-anchor="middle" fill="#1e1e1e">negotiation.rs</text>
+<text x="172.5" y="678.6" font-size="12" text-anchor="middle" fill="#495057">candidates, CONNECT,</text>
+<text x="172.5" y="693.6" font-size="12" text-anchor="middle" fill="#495057">nomination → Link</text>
+<rect x="315" y="635" width="225" height="70" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="427.5" y="658.4" font-size="16" text-anchor="middle" fill="#1e1e1e">broker.rs</text>
+<text x="427.5" y="678.6" font-size="12" text-anchor="middle" fill="#495057">HTTPS mailbox client</text>
+<text x="427.5" y="693.6" font-size="12" text-anchor="middle" fill="#495057">(ureq + rustls)</text>
+<rect x="60" y="720" width="225" height="70" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="172.5" y="743.4" font-size="16" text-anchor="middle" fill="#1e1e1e">stun.rs</text>
+<text x="172.5" y="763.6" font-size="12" text-anchor="middle" fill="#495057">Binding messages,</text>
+<text x="172.5" y="778.6" font-size="12" text-anchor="middle" fill="#495057">HMAC-SHA1 integrity</text>
+<rect x="315" y="720" width="225" height="70" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="427.5" y="743.4" font-size="16" text-anchor="middle" fill="#1e1e1e">candidates.rs</text>
+<text x="427.5" y="763.6" font-size="12" text-anchor="middle" fill="#495057">local addresses,</text>
+<text x="427.5" y="778.6" font-size="12" text-anchor="middle" fill="#495057">ranking, STUN server</text>
+<rect x="60" y="805" width="225" height="70" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="172.5" y="828.4" font-size="16" text-anchor="middle" fill="#1e1e1e">nomination.rs</text>
+<text x="172.5" y="848.6" font-size="12" text-anchor="middle" fill="#495057">wait sequence</text>
+<text x="172.5" y="863.6" font-size="12" text-anchor="middle" fill="#495057">2000 … 125</text>
+<rect x="315" y="805" width="225" height="70" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="427.5" y="828.4" font-size="16" text-anchor="middle" fill="#1e1e1e">relays.rs · invite.rs</text>
+<text x="427.5" y="848.6" font-size="12" text-anchor="middle" fill="#495057">relay memory · device token</text>
+<text x="427.5" y="863.6" font-size="12" text-anchor="middle" fill="#495057">(scrypt + SHA-512)</text>
+<rect x="680" y="590" width="520" height="320" rx="10" fill="none" stroke="#2f9e44" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="694" y="613.5" font-size="14" text-anchor="start" fill="#2f9e44">Data plane · one thread, one poll() loop</text>
+<rect x="700" y="635" width="225" height="70" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="812.5" y="658.4" font-size="16" text-anchor="middle" fill="#1e1e1e">dataplane.rs</text>
+<text x="812.5" y="678.6" font-size="12" text-anchor="middle" fill="#495057">tun ↔ WireGuard ↔ UDP,</text>
+<text x="812.5" y="693.6" font-size="12" text-anchor="middle" fill="#495057">roaming and recovery</text>
+<rect x="955" y="635" width="225" height="70" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="1067.5" y="658.4" font-size="16" text-anchor="middle" fill="#1e1e1e">boringtun (crate)</text>
+<text x="1067.5" y="678.6" font-size="12" text-anchor="middle" fill="#495057">WireGuard protocol,</text>
+<text x="1067.5" y="693.6" font-size="12" text-anchor="middle" fill="#495057">no I/O of its own</text>
+<rect x="700" y="720" width="225" height="70" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="812.5" y="743.4" font-size="16" text-anchor="middle" fill="#1e1e1e">echo.rs</text>
+<text x="812.5" y="763.6" font-size="12" text-anchor="middle" fill="#495057">UDP echo liveness,</text>
+<text x="812.5" y="778.6" font-size="12" text-anchor="middle" fill="#495057">MTU discovery</text>
+<rect x="955" y="720" width="225" height="70" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="1067.5" y="743.4" font-size="16" text-anchor="middle" fill="#1e1e1e">keepalive.rs</text>
+<text x="1067.5" y="763.6" font-size="12" text-anchor="middle" fill="#495057">ICMP: gateway watch,</text>
+<text x="1067.5" y="778.6" font-size="12" text-anchor="middle" fill="#495057">ping inside the tunnel</text>
+<rect x="700" y="805" width="225" height="70" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="812.5" y="828.4" font-size="16" text-anchor="middle" fill="#1e1e1e">sockets.rs · uplink.rs</text>
+<text x="812.5" y="848.6" font-size="12" text-anchor="middle" fill="#495057">pinned UDP sockets,</text>
+<text x="812.5" y="863.6" font-size="12" text-anchor="middle" fill="#495057">remembered DNS answers</text>
+<rect x="955" y="805" width="225" height="70" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="1067.5" y="828.4" font-size="16" text-anchor="middle" fill="#1e1e1e">refusal.rs</text>
+<text x="1067.5" y="848.6" font-size="12" text-anchor="middle" fill="#495057">ICMPv6 answer for IPv6</text>
+<text x="1067.5" y="863.6" font-size="12" text-anchor="middle" fill="#495057">the tunnel cannot carry</text>
+<rect x="40" y="960" width="1160" height="140" rx="10" fill="none" stroke="#868e96" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="54" y="983.5" font-size="14" text-anchor="start" fill="#868e96">Platform layer · behind the Host trait</text>
+<rect x="60" y="1005" width="265" height="70" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="192.5" y="1028.4" font-size="16" text-anchor="middle" fill="#1e1e1e">system.rs</text>
+<text x="192.5" y="1048.6" font-size="12" text-anchor="middle" fill="#495057">Cidr, Routing, builders for</text>
+<text x="192.5" y="1063.6" font-size="12" text-anchor="middle" fill="#495057">route and address commands</text>
+<rect x="345" y="1005" width="265" height="70" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="477.5" y="1028.4" font-size="16" text-anchor="middle" fill="#1e1e1e">unix.rs</text>
+<text x="477.5" y="1048.6" font-size="12" text-anchor="middle" fill="#495057">NetworkWatch, MTU ioctls,</text>
+<text x="477.5" y="1063.6" font-size="12" text-anchor="middle" fill="#495057">atomic file replace</text>
+<rect x="630" y="1005" width="265" height="70" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="762.5" y="1028.4" font-size="16" text-anchor="middle" fill="#1e1e1e">macos/</text>
+<text x="762.5" y="1048.6" font-size="12" text-anchor="middle" fill="#495057">utun, ifconfig, route,</text>
+<text x="762.5" y="1063.6" font-size="12" text-anchor="middle" fill="#495057">SCDynamicStore, launchd</text>
+<rect x="915" y="1005" width="265" height="70" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="1047.5" y="1028.4" font-size="16" text-anchor="middle" fill="#1e1e1e">linux/</text>
+<text x="1047.5" y="1048.6" font-size="12" text-anchor="middle" fill="#495057">tun, ip, resolvectl,</text>
+<text x="1047.5" y="1063.6" font-size="12" text-anchor="middle" fill="#495057">rp_filter, systemd</text>
+<path d="M620 180 L620 230" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M614.8 219.2 L620 230 L625.2 219.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="632" y="207.6" font-size="12" text-anchor="start" fill="#495057">one JSON line over /var/run/uniman.sock</text>
+<path d="M620 370 L620 420" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M614.8 409.2 L620 420 L625.2 409.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="632" y="397.6" font-size="12" text-anchor="start" fill="#495057">Connection {session, routes, dns_domains}</text>
+<path d="M300 540 L300 590" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M294.8 579.2 L300 590 L305.2 579.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="312" y="567.6" font-size="12" text-anchor="start" fill="#495057">negotiate()</text>
+<path d="M940 540 L940 590" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M934.8 579.2 L940 590 L945.2 579.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="952" y="567.6" font-size="12" text-anchor="start" fill="#495057">carry()</text>
+<path d="M560 750 L680 750" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M669.2 755.2 L680 750 L669.2 744.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="620.0" y="719.6" font-size="12" text-anchor="middle" fill="#495057">Link: sockets,</text>
+<text x="620.0" y="734.6" font-size="12" text-anchor="middle" fill="#495057">keys, endpoint</text>
+<path d="M300 910 L300 960" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M294.8 949.2 L300 960 L305.2 949.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="312" y="937.6" font-size="12" text-anchor="start" fill="#495057">pin() sockets to the uplink</text>
+<path d="M940 910 L940 960" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M934.8 949.2 L940 960 L945.2 949.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="952" y="937.6" font-size="12" text-anchor="start" fill="#495057">attach() · set_mtu() · network_changed()</text>
+</svg>

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 1488 839" width="1488" height="839" font-family="Helvetica, Arial, sans-serif">
+<rect x="16" y="16" width="1488" height="839" fill="#ffffff"/>
+<rect x="520" y="40" width="480" height="280" rx="10" fill="none" stroke="#6741d9" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="534" y="63.5" font-size="14" text-anchor="start" fill="#6741d9">Ubiquiti cloud</text>
+<rect x="550" y="85" width="420" height="85" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="760.0" y="115.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Teleport broker</text>
+<text x="760.0" y="136.1" font-size="12" text-anchor="middle" fill="#495057">https://cloudaccess.svc.ui.com/teleport</text>
+<text x="760.0" y="151.1" font-size="12" text-anchor="middle" fill="#495057">request mailbox between client and console</text>
+<rect x="550" y="205" width="420" height="75" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="760.0" y="238.4" font-size="16" text-anchor="middle" fill="#1e1e1e">STUN server</text>
+<text x="760.0" y="258.6" font-size="12" text-anchor="middle" fill="#495057">named in the ICE configuration · UDP 3478</text>
+<rect x="40" y="330" width="370" height="380" rx="10" fill="none" stroke="#1971c2" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="54" y="353.5" font-size="14" text-anchor="start" fill="#1971c2">Client device · any network</text>
+<rect x="70" y="380" width="310" height="60" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="225.0" y="405.9" font-size="16" text-anchor="middle" fill="#1e1e1e">App or CLI</text>
+<text x="225.0" y="426.1" font-size="12" text-anchor="middle" fill="#495057">pair · up · status · down</text>
+<rect x="70" y="480" width="310" height="100" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="225.0" y="518.4" font-size="16" text-anchor="middle" fill="#1e1e1e">uniman service (root)</text>
+<text x="225.0" y="538.6" font-size="12" text-anchor="middle" fill="#495057">signalling, path discovery,</text>
+<text x="225.0" y="553.6" font-size="12" text-anchor="middle" fill="#495057">WireGuard data plane</text>
+<rect x="70" y="620" width="310" height="60" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="225.0" y="645.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Tunnel interface</text>
+<text x="225.0" y="666.1" font-size="12" text-anchor="middle" fill="#495057">utunN (macOS) · unimanN (Linux)</text>
+<rect x="1110" y="420" width="370" height="290" rx="10" fill="none" stroke="#2f9e44" stroke-width="1" stroke-dasharray="8 6"/>
+<text x="1124" y="443.5" font-size="14" text-anchor="start" fill="#2f9e44">Home network</text>
+<rect x="1140" y="465" width="310" height="100" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="1295.0" y="503.4" font-size="16" text-anchor="middle" fill="#1e1e1e">UniFi console (gateway)</text>
+<text x="1295.0" y="523.6" font-size="12" text-anchor="middle" fill="#495057">Teleport · WireGuard · STUN agent</text>
+<text x="1295.0" y="538.6" font-size="12" text-anchor="middle" fill="#495057">UDP echo · DNS resolver</text>
+<rect x="1140" y="620" width="310" height="60" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="1295.0" y="645.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Home LAN</text>
+<text x="1295.0" y="666.1" font-size="12" text-anchor="middle" fill="#495057">what the tunnel is for</text>
+<rect x="630" y="605" width="260" height="75" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="760.0" y="638.4" font-size="16" text-anchor="middle" fill="#1e1e1e">Relay (TURN)</text>
+<text x="760.0" y="658.6" font-size="12" text-anchor="middle" fill="#495057">Ubiquiti cloud · offered by console</text>
+<path d="M225 440 L225 480" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M219.8 469.2 L225 480 L230.2 469.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="235" y="462.6" font-size="12" text-anchor="start" fill="#495057">control socket</text>
+<path d="M225 580 L225 620" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M219.8 609.2 L225 620 L230.2 609.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M230.2 590.8 L225 580 L219.8 590.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="235" y="602.6" font-size="12" text-anchor="start" fill="#495057">IP packets</text>
+<path d="M1295 565 L1295 620" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1289.8 609.2 L1295 620 L1300.2 609.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1300.2 575.8 L1295 565 L1289.8 575.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M380 495 L440 495 L440 127 L550 127" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M539.2 132.2 L550 127 L539.2 121.8" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="432" y="300.5" font-size="13" text-anchor="end" fill="#6741d9">(1) HTTPS signalling</text>
+<path d="M1295 465 L1295 127 L970 127" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M980.8 121.8 L970 127 L980.8 132.2" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1012" y="112.5" font-size="13" text-anchor="start" fill="#495057">(2) the console's own link to the cloud</text>
+<path d="M380 515 L480 515 L480 242 L550 242" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M539.2 247.2 L550 242 L539.2 236.8" fill="none" stroke="#6741d9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="490" y="404.5" font-size="13" text-anchor="start" fill="#6741d9">(3) STUN binding</text>
+<path d="M380 540 L1140 540" fill="none" stroke="#2f9e44" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1127.4 546.1 L1140 540 L1127.4 533.9" fill="none" stroke="#2f9e44" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M392.6 533.9 L380 540 L392.6 546.1" fill="none" stroke="#2f9e44" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="760.0" y="522.5" font-size="13" text-anchor="middle" fill="#2f9e44">(4) WireGuard over UDP · direct path</text>
+<path d="M380 565 L470 565 L470 642 L630 642" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M619.2 647.2 L630 642 L619.2 636.8" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M390.8 559.8 L380 565 L390.8 570.2" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M890 642 L1060 642 L1060 555 L1140 555" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M1129.2 560.2 L1140 555 L1129.2 549.8" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M900.8 636.8 L890 642 L900.8 647.2" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="760.0" y="702.5" font-size="13" text-anchor="middle" fill="#e8590c">(5) WireGuard over UDP · relayed path</text>
+<text x="40" y="762.5" font-size="13" text-anchor="start" fill="#495057">(1) Signalling: HTTPS and JSON to the broker, polled. Pairing, the relay configuration and the connect offer and answer.</text>
+<text x="40" y="778.8" font-size="13" text-anchor="start" fill="#495057">(2) The console reaches the cloud on its own. uniman only sees its answers arrive at the broker.</text>
+<text x="40" y="795.0" font-size="13" text-anchor="start" fill="#495057">(3) A STUN binding request tells the client its public address and port: the server-reflexive candidate.</text>
+<text x="40" y="811.3" font-size="13" text-anchor="start" fill="#495057">(4) WireGuard straight to a console address that the STUN connectivity checks found. Preferred.</text>
+<text x="40" y="827.5" font-size="13" text-anchor="start" fill="#495057">(5) WireGuard through a relay address the console offers, when no direct path works.</text>
+</svg>

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 1478 1208" width="1478" height="1208" font-family="Helvetica, Arial, sans-serif">
+<rect x="16" y="16" width="1478" height="1208" fill="#ffffff"/>
+<path d="M170 96 L170 1200" fill="none" stroke="#868e96" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M680 96 L680 1200" fill="none" stroke="#868e96" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M980 96 L980 1200" fill="none" stroke="#868e96" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M1340 96 L1340 1200" fill="none" stroke="#868e96" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<rect x="60" y="40" width="220" height="56" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="170.0" y="63.9" font-size="16" text-anchor="middle" fill="#1e1e1e">uniman</text>
+<text x="170.0" y="84.1" font-size="12" text-anchor="middle" fill="#495057">CLI or service</text>
+<rect x="570" y="40" width="220" height="56" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="680.0" y="63.9" font-size="16" text-anchor="middle" fill="#1e1e1e">Teleport broker</text>
+<text x="680.0" y="84.1" font-size="12" text-anchor="middle" fill="#495057">Ubiquiti cloud</text>
+<rect x="870" y="40" width="220" height="56" rx="10" fill="#d0bfff" stroke="#6741d9" stroke-width="2"/>
+<text x="980.0" y="63.9" font-size="16" text-anchor="middle" fill="#1e1e1e">STUN server</text>
+<text x="980.0" y="84.1" font-size="12" text-anchor="middle" fill="#495057">Ubiquiti cloud</text>
+<rect x="1230" y="40" width="220" height="56" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="1340.0" y="63.9" font-size="16" text-anchor="middle" fill="#1e1e1e">UniFi console</text>
+<text x="1340.0" y="84.1" font-size="12" text-anchor="middle" fill="#495057">home network</text>
+<rect x="40" y="120" width="1430" height="30" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="1"/>
+<text x="54" y="139.5" font-size="14" text-anchor="start" fill="#1e1e1e">Pairing · once per invite link · runs as the user, not in the service</text>
+<path d="M170 195 L680 195" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M669.2 200.2 L680 195 L669.2 189.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="425.0" y="185.5" font-size="13" text-anchor="middle" fill="#1e1e1e">POST REQUEST_ACCESS (token derived from the invite)</text>
+<path d="M680 245 L1340 245" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M1329.2 250.2 L1340 245 L1329.2 239.8" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1010.0" y="235.5" font-size="13" text-anchor="middle" fill="#495057">the request reaches the console</text>
+<path d="M1340 295 L680 295" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M690.8 289.8 L680 295 L690.8 300.2" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1010.0" y="285.5" font-size="13" text-anchor="middle" fill="#495057">ACCESS_GRANTED {token, secret}</text>
+<path d="M680 345 L170 345" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M180.8 339.8 L170 345 L180.8 350.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="425.0" y="335.5" font-size="13" text-anchor="middle" fill="#1e1e1e">GET, polled every 2 s → ACCESS_GRANTED</text>
+<text x="182" y="364.6" font-size="12" text-anchor="start" fill="#495057">saved as ~/.config/uniman/session.json</text>
+<rect x="40" y="405" width="1430" height="30" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="1"/>
+<text x="54" y="424.5" font-size="14" text-anchor="start" fill="#1e1e1e">Connecting · on every up and on every renegotiation</text>
+<path d="M170 480 L680 480" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M669.2 485.2 L680 480 L669.2 474.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="425.0" y="470.5" font-size="13" text-anchor="middle" fill="#1e1e1e">GET_ICE_CONFIGURATION (answer remembered per session)</text>
+<path d="M680 530 L170 530" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M180.8 524.8 L170 530 L180.8 535.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="425.0" y="520.5" font-size="13" text-anchor="middle" fill="#1e1e1e">ICE_CONFIGURATION: STUN and relay servers</text>
+<path d="M170 580 L980 580" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M969.2 585.2 L980 580 L969.2 574.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="575.0" y="570.5" font-size="13" text-anchor="middle" fill="#1e1e1e">STUN Binding request, from the IPv4 and from the IPv6 socket</text>
+<path d="M980 630 L170 630" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M180.8 624.8 L170 630 L180.8 635.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="575.0" y="620.5" font-size="13" text-anchor="middle" fill="#1e1e1e">XOR-MAPPED-ADDRESS → server-reflexive candidate</text>
+<path d="M170 680 L680 680" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M669.2 685.2 L680 680 L669.2 674.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="425.0" y="670.5" font-size="13" text-anchor="middle" fill="#1e1e1e">CONNECT {wg_pub_key, stun_session_secret, candidates, ice_config}</text>
+<path d="M680 730 L1340 730" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M1329.2 735.2 L1340 730 L1329.2 724.8" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1010.0" y="720.5" font-size="13" text-anchor="middle" fill="#495057">the offer reaches the console</text>
+<path d="M1340 780 L680 780" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M690.8 774.8 L680 780 L690.8 785.2" fill="none" stroke="#868e96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1010.0" y="770.5" font-size="13" text-anchor="middle" fill="#495057">CONNECT_RESPONSE {wg_pub_key, client_ip, dns_addrs, candidates, echo service}</text>
+<path d="M680 830 L170 830" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M180.8 824.8 L170 830 L180.8 835.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="425.0" y="820.5" font-size="13" text-anchor="middle" fill="#1e1e1e">GET, polled every 0.6 s → CONNECT_RESPONSE</text>
+<rect x="40" y="890" width="1430" height="30" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="1"/>
+<text x="54" y="909.5" font-size="14" text-anchor="start" fill="#1e1e1e">Path selection and tunnel · UDP between client and console, direct or through a relay</text>
+<path d="M170 965 L1340 965" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1329.2 970.2 L1340 965 L1329.2 959.8" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M180.8 959.8 L170 965 L180.8 970.2" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="755.0" y="955.5" font-size="13" text-anchor="middle" fill="#1e1e1e">STUN Binding requests both ways, signed with the session secret (HMAC-SHA1)</text>
+<path d="M1340 1015 L170 1015" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M180.8 1009.8 L170 1015 L180.8 1020.2" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="755.0" y="1005.5" font-size="13" text-anchor="middle" fill="#1e1e1e">nomination: requests carrying wait = 2000, 1000, 500, 250, 125 from one address</text>
+<path d="M170 1065 L1340 1065" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1329.2 1070.2 L1340 1065 L1329.2 1059.8" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="755.0" y="1055.5" font-size="13" text-anchor="middle" fill="#1e1e1e">WireGuard handshake initiation to the nominated address and to the fallbacks</text>
+<path d="M1340 1115 L170 1115" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M180.8 1109.8 L170 1115 L180.8 1120.2" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="755.0" y="1105.5" font-size="13" text-anchor="middle" fill="#1e1e1e">handshake response → tunnel interface configured, state connected</text>
+<path d="M170 1165 L1340 1165" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1329.2 1170.2 L1340 1165 L1329.2 1159.8" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M180.8 1159.8 L170 1165 L180.8 1170.2" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="755.0" y="1155.5" font-size="13" text-anchor="middle" fill="#1e1e1e">WireGuard transport · keepalive every 25 s · UDP echo doubles as MTU probe</text>
+</svg>

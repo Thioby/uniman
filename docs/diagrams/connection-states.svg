@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="36 -38 1318 542" width="1318" height="542" font-family="Helvetica, Arial, sans-serif">
+<rect x="36" y="-38" width="1318" height="542" fill="#ffffff"/>
+<rect x="60" y="60" width="180" height="60" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="150.0" y="85.9" font-size="16" text-anchor="middle" fill="#1e1e1e">stopped</text>
+<text x="150.0" y="106.1" font-size="12" text-anchor="middle" fill="#495057">Disconnected</text>
+<rect x="340" y="60" width="200" height="60" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="440.0" y="85.9" font-size="16" text-anchor="middle" fill="#1e1e1e">negotiating</text>
+<text x="440.0" y="106.1" font-size="12" text-anchor="middle" fill="#495057">Looking for the console…</text>
+<rect x="640" y="60" width="200" height="60" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="740.0" y="85.9" font-size="16" text-anchor="middle" fill="#1e1e1e">handshaking</text>
+<text x="740.0" y="106.1" font-size="12" text-anchor="middle" fill="#495057">Setting up the tunnel…</text>
+<rect x="940" y="60" width="200" height="60" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="1040.0" y="85.9" font-size="16" text-anchor="middle" fill="#1e1e1e">connected</text>
+<text x="1040.0" y="106.1" font-size="12" text-anchor="middle" fill="#495057">Connected</text>
+<rect x="430" y="240" width="320" height="60" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="590.0" y="265.9" font-size="16" text-anchor="middle" fill="#1e1e1e">waiting</text>
+<text x="590.0" y="286.1" font-size="12" text-anchor="middle" fill="#495057">Retrying shortly…</text>
+<rect x="60" y="240" width="180" height="60" rx="10" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
+<text x="150.0" y="265.9" font-size="16" text-anchor="middle" fill="#1e1e1e">failed</text>
+<text x="150.0" y="286.1" font-size="12" text-anchor="middle" fill="#495057">Couldn’t connect</text>
+<rect x="940" y="240" width="200" height="60" rx="10" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
+<text x="1040.0" y="265.9" font-size="16" text-anchor="middle" fill="#1e1e1e">recovering</text>
+<text x="1040.0" y="286.1" font-size="12" text-anchor="middle" fill="#495057">Recovering the connection…</text>
+<rect x="940" y="420" width="200" height="60" rx="10" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
+<text x="1040.0" y="445.9" font-size="16" text-anchor="middle" fill="#1e1e1e">offline</text>
+<text x="1040.0" y="466.1" font-size="12" text-anchor="middle" fill="#495057">Waiting for the network…</text>
+<path d="M240 90 L340 90" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M329.2 95.2 L340 90 L329.2 84.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="290.0" y="77.6" font-size="12" text-anchor="middle" fill="#495057">up</text>
+<path d="M540 90 L640 90" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M629.2 95.2 L640 90 L629.2 84.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="590.0" y="77.6" font-size="12" text-anchor="middle" fill="#495057">path found</text>
+<path d="M840 90 L940 90" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M929.2 95.2 L940 90 L929.2 84.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="890.0" y="77.6" font-size="12" text-anchor="middle" fill="#495057">handshake</text>
+<path d="M380 120 L380 270 L240 270" fill="none" stroke="#e03131" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M250.8 264.8 L240 270 L250.8 275.2" fill="none" stroke="#e03131" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="372" y="191.6" font-size="12" text-anchor="end" fill="#495057">permanent error:</text>
+<text x="372" y="206.6" font-size="12" text-anchor="end" fill="#495057">refused, rejected,</text>
+<text x="372" y="221.6" font-size="12" text-anchor="end" fill="#495057">TLS failure</text>
+<path d="M470 120 L470 240" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M464.8 229.2 L470 240 L475.2 229.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="478" y="161.6" font-size="12" text-anchor="start" fill="#495057">temporary</text>
+<text x="478" y="176.6" font-size="12" text-anchor="start" fill="#495057">error</text>
+<path d="M540 240 L540 120" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M545.2 130.8 L540 120 L534.8 130.8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="548" y="206.6" font-size="12" text-anchor="start" fill="#495057">after 2 … 30 s,</text>
+<text x="548" y="221.6" font-size="12" text-anchor="start" fill="#495057">or network change</text>
+<path d="M700 120 L700 240" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M694.8 229.2 L700 240 L705.2 229.2" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="708" y="161.6" font-size="12" text-anchor="start" fill="#495057">no handshake</text>
+<text x="708" y="176.6" font-size="12" text-anchor="start" fill="#495057">within 10 s</text>
+<path d="M1080 120 L1080 240" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1074.8 229.2 L1080 240 L1085.2 229.2" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1090" y="161.6" font-size="12" text-anchor="start" fill="#495057">network change, wake,</text>
+<text x="1090" y="176.6" font-size="12" text-anchor="start" fill="#495057">180 s silence,</text>
+<text x="1090" y="191.6" font-size="12" text-anchor="start" fill="#495057">probes unanswered</text>
+<path d="M1000 240 L1000 120" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1005.2 130.8 L1000 120 L994.8 130.8" fill="none" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="992" y="176.6" font-size="12" text-anchor="end" fill="#495057">authentic packet</text>
+<text x="992" y="191.6" font-size="12" text-anchor="end" fill="#495057">after a handshake</text>
+<path d="M1080 300 L1080 420" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1074.8 409.2 L1080 420 L1085.2 409.2" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1090" y="356.6" font-size="12" text-anchor="start" fill="#495057">gateway stops</text>
+<text x="1090" y="371.6" font-size="12" text-anchor="start" fill="#495057">answering pings</text>
+<path d="M1000 420 L1000 300" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1005.2 310.8 L1000 300 L994.8 310.8" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="992" y="356.6" font-size="12" text-anchor="end" fill="#495057">gateway</text>
+<text x="992" y="371.6" font-size="12" text-anchor="end" fill="#495057">answers</text>
+<path d="M1140 270 L1330 270 L1330 10 L440 10 L440 60" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<path d="M434.8 49.2 L440 60 L445.2 49.2" fill="none" stroke="#e8590c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="885.0" y="-2.4" font-size="12" text-anchor="middle" fill="#495057">path not recovered within 4 s (roaming) or 30 s → negotiate again, the tunnel interface stays up</text>
+<text x="60" y="341.6" font-size="12" text-anchor="start" fill="#495057">down, or a signal, returns every</text>
+<text x="60" y="356.6" font-size="12" text-anchor="start" fill="#495057">state to stopped.</text>
+<text x="60" y="371.6" font-size="12" text-anchor="start" fill="#495057"></text>
+<text x="60" y="386.6" font-size="12" text-anchor="start" fill="#495057">offline is also shown before</text>
+<text x="60" y="401.6" font-size="12" text-anchor="start" fill="#495057">negotiating, while the default</text>
+<text x="60" y="416.6" font-size="12" text-anchor="start" fill="#495057">gateway does not answer.</text>
+</svg>
