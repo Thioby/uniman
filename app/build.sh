@@ -2,6 +2,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 
+# SwiftUI's macros (@State etc.) need Xcode's toolchain; Command Line Tools alone fails to load them.
+if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app/Contents/Developer ]; then
+    export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
+
 cargo build --release
 swift build --package-path app -c release
 
