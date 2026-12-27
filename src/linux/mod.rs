@@ -5,8 +5,9 @@ use crate::echo::SAFE_MTU;
 use crate::log::log;
 use crate::system::{
     ip_commands, ip_route_commands, linux_default_interface_v4, linux_default_interface_v6, resolv_conf_servers,
-    resolvectl_servers, route_changes,
+    off_link, resolvectl_servers, route_changes,
 };
+use crate::candidates::interface_networks;
 use crate::unix::{
     NetworkWatch, check, clock, execute, execute_each, interface_index, interface_mtu, interface_request,
     open_descriptor, set_interface_mtu,
@@ -99,10 +100,11 @@ impl Host for SystemHost {
 
     fn dns_servers(&mut self) -> Vec<IpAddr> {
         let interface = self.uplink_name.as_deref().unwrap_or_default();
-        match Command::new("resolvectl").arg("dns").stdin(Stdio::null()).output() {
+        let servers = match Command::new("resolvectl").arg("dns").stdin(Stdio::null()).output() {
             Ok(output) if output.status.success() => resolvectl_servers(&String::from_utf8_lossy(&output.stdout), interface),
             _ => resolv_conf_servers(&fs::read_to_string("/etc/resolv.conf").unwrap_or_default()),
-        }
+        };
+        off_link(servers, &interface_networks(interface))
     }
 
     fn update_routes(&mut self, plan: &Plan) -> io::Result<()> {

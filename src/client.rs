@@ -49,7 +49,7 @@ pub trait Host {
     fn attach(&mut self, plan: &Plan) -> io::Result<RawFd>;
     fn set_mtu(&mut self, mtu: usize);
     fn network_changed(&mut self) -> bool;
-    /// The DNS servers of the network the computer is on, outside the tunnel.
+    /// The DNS servers of the network the computer is on that lie outside its own subnet.
     fn dns_servers(&mut self) -> Vec<IpAddr>;
     /// Changes only the routes of the attached tunnel to `plan`'s, adding before removing, and keeps the interface.
     fn update_routes(&mut self, plan: &Plan) -> io::Result<()>;

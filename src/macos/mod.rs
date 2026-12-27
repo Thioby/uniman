@@ -5,8 +5,9 @@ use crate::echo::SAFE_MTU;
 use crate::log::log;
 use crate::system::{
     interface_commands, is_required_interface_command, physical_default_interface, route_changes, route_commands,
-    route_delete_commands, scutil_servers,
+    off_link, route_delete_commands, scutil_servers,
 };
+use crate::candidates::interface_networks;
 use crate::unix::{
     NetworkWatch, check, clock, execute, interface_index, interface_mtu, open_descriptor, set_interface_mtu,
 };
@@ -96,7 +97,9 @@ impl Host for SystemHost {
     fn dns_servers(&mut self) -> Vec<IpAddr> {
         let Some(interface) = &self.uplink_name else { return vec![] };
         let output = Command::new("/usr/sbin/scutil").arg("--dns").stdin(Stdio::null()).output();
-        output.map_or_else(|_| vec![], |output| scutil_servers(&String::from_utf8_lossy(&output.stdout), interface))
+        let servers =
+            output.map_or_else(|_| vec![], |output| scutil_servers(&String::from_utf8_lossy(&output.stdout), interface));
+        off_link(servers, &interface_networks(interface))
     }
 
     fn update_routes(&mut self, plan: &Plan) -> io::Result<()> {

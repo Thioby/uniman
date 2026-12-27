@@ -258,6 +258,13 @@ pub fn scutil_servers(output: &str, interface: &str) -> Vec<IpAddr> {
     unique(servers.into_iter())
 }
 
+/// The DNS servers outside `networks`, the computer's own subnets. One inside stays local through its subnet's route;
+/// cutting it out of a routed range would leave small routes that beat that subnet and pull the local network into the
+/// tunnel.
+pub fn off_link(servers: Vec<IpAddr>, networks: &[Cidr]) -> Vec<IpAddr> {
+    servers.into_iter().filter(|server| !networks.iter().any(|network| network.contains(*server))).collect()
+}
+
 /// A DNS server as the tools print it, possibly with a port or a `#name` for DNS over TLS.
 fn server_address(text: &str) -> Option<IpAddr> {
     let text = text.split('#').next()?;

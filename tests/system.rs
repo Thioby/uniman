@@ -1,7 +1,7 @@
 use std::net::IpAddr;
 use uniman::system::{
     Cidr, Routing, interface_commands, ip_commands, is_required_interface_command, linux_default_interface_v4, linux_default_interface_v6,
-    ip_route_commands, physical_default_interface, resolv_conf_servers, resolvectl_servers, route_changes, route_commands,
+    ip_route_commands, off_link, physical_default_interface, resolv_conf_servers, resolvectl_servers, route_changes, route_commands,
     route_delete_commands, scutil_servers,
 };
 
@@ -250,4 +250,10 @@ fn changes_only_the_routes_that_differ() {
     assert_eq!(route_changes(&new, &new), (vec![], vec![]));
     assert_eq!(route_delete_commands("utun9", &removed), ["-n delete -inet -net 10.0.0.0/8 -interface utun9"]);
     assert_eq!(ip_route_commands("del", "uniman0", &[cidr("fd00::/8")]), ["-6 route del fd00::/8 dev uniman0"]);
+}
+
+#[test]
+fn leaves_dns_servers_in_the_own_subnet_alone() {
+    let subnets = [cidr("192.168.178.0/24"), cidr("fe80::/64")];
+    assert_eq!(off_link(ips(&["192.168.178.1", "10.1.0.53", "fe80::1", "fd00::53"]), &subnets), ips(&["10.1.0.53", "fd00::53"]));
 }
