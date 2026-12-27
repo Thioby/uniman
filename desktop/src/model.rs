@@ -12,9 +12,12 @@ pub enum Service {
 }
 
 impl Service {
-    pub fn from_answer(answer: &io::Result<Value>) -> Self {
+    /// `build` is the fingerprint of the bundled uniman: a service from another build is outdated even at the same version.
+    pub fn from_answer(answer: &io::Result<Value>, build: Option<&str>) -> Self {
         match answer {
-            Ok(status) if status["version"] == uniman::VERSION => Self::Ready,
+            Ok(status) if status["version"] == uniman::VERSION && build.is_none_or(|build| status["build"] == build) => {
+                Self::Ready
+            }
             Ok(_) => Self::Outdated,
             Err(error) if error.kind() == ErrorKind::PermissionDenied => Self::Forbidden,
             Err(_) => Self::Missing,
@@ -85,11 +88,19 @@ mod tests {
     #[test]
     fn recognises_service_from_its_answer() {
         let running = |version: &str| Ok(serde_json::json!({"version": version, "state": "stopped"}));
-        assert_eq!(Service::from_answer(&running(uniman::VERSION)), Service::Ready);
-        assert_eq!(Service::from_answer(&running("0.0.1")), Service::Outdated);
-        assert_eq!(Service::from_answer(&Err(Error::from(ErrorKind::NotFound))), Service::Missing);
-        assert_eq!(Service::from_answer(&Err(Error::from(ErrorKind::ConnectionRefused))), Service::Missing);
-        assert_eq!(Service::from_answer(&Err(Error::from(ErrorKind::PermissionDenied))), Service::Forbidden);
+        assert_eq!(Service::from_answer(&running(uniman::VERSION), None), Service::Ready);
+        assert_eq!(Service::from_answer(&running("0.0.1"), None), Service::Outdated);
+        assert_eq!(Service::from_answer(&Err(Error::from(ErrorKind::NotFound)), None), Service::Missing);
+        assert_eq!(Service::from_answer(&Err(Error::from(ErrorKind::ConnectionRefused)), None), Service::Missing);
+        assert_eq!(Service::from_answer(&Err(Error::from(ErrorKind::PermissionDenied)), None), Service::Forbidden);
+    }
+
+    #[test]
+    fn service_from_another_build_is_outdated() {
+        let running = |build: Value| Ok(serde_json::json!({"version": uniman::VERSION, "build": build}));
+        assert_eq!(Service::from_answer(&running("ab".into()), Some("ab")), Service::Ready);
+        assert_eq!(Service::from_answer(&running("cd".into()), Some("ab")), Service::Outdated);
+        assert_eq!(Service::from_answer(&running(Value::Null), Some("ab")), Service::Outdated);
     }
 
     #[test]

@@ -54,6 +54,7 @@ pub trait Host {
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Status {
     pub version: &'static str,
+    pub build: Option<&'static str>,
     pub state: &'static str,
     pub endpoint: Option<SocketAddr>,
     pub address: Option<Ipv4Addr>,
@@ -66,7 +67,7 @@ pub struct Status {
 
 impl Status {
     pub fn idle(state: &'static str, last_error: Option<String>) -> Self {
-        Self { version: env!("CARGO_PKG_VERSION"), state, last_error, ..Self::default() }
+        Self { version: env!("CARGO_PKG_VERSION"), build: crate::build(), state, last_error, ..Self::default() }
     }
 }
 

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 @MainActor
@@ -17,12 +18,14 @@ public final class TunnelModel: ObservableObject {
     private let tool: CommandLineTool
     private let sessionFile: URL
     private let version: String
+    private let build: String?
 
     public init(socketPath: String, executable: URL, sessionFile: URL, version: String) {
         daemon = Daemon(socketPath: socketPath)
         tool = CommandLineTool(executable: executable)
         self.sessionFile = sessionFile
         self.version = version
+        build = Self.fingerprint(of: executable)
         isPaired = FileManager.default.fileExists(atPath: sessionFile.path)
     }
 
@@ -47,7 +50,7 @@ public final class TunnelModel: ObservableObject {
         do {
             let latest = try await Task.detached { try daemon.status() }.value
             if latest != status { status = latest }
-            update(service: latest.version == version ? .ready : .outdated)
+            update(service: Self.service(for: latest, version: version, build: build))
             let latestTraffic = await Task.detached { try? daemon.traffic() }.value
             if latestTraffic != traffic { traffic = latestTraffic }
         } catch {
@@ -55,6 +58,18 @@ public final class TunnelModel: ObservableObject {
             if traffic != nil { traffic = nil }
             update(service: error as? DaemonError == .forbidden ? .forbidden : .missing)
         }
+    }
+
+    /// A service from another build counts as outdated even when it reports the same version.
+    nonisolated static func service(for status: TunnelStatus, version: String, build: String?) -> Service {
+        let isSameBuild = build == nil || status.build == build
+        return status.version == version && isSameBuild ? .ready : .outdated
+    }
+
+    /// Matches `uniman::fingerprint`: the first 16 bytes of the binary's SHA-256, in hex.
+    nonisolated static func fingerprint(of file: URL) -> String? {
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        return SHA256.hash(data: data).prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 
     private func update(service latest: Service) {

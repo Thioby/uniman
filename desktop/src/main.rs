@@ -8,6 +8,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::OnceLock;
 use std::time::Duration;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
@@ -29,7 +30,7 @@ struct Snapshot {
 #[tauri::command(async)]
 fn snapshot(app: AppHandle) -> Snapshot {
     let answer = request(&socket(), &Request::Status);
-    let service = Service::from_answer(&answer);
+    let service = Service::from_answer(&answer, bundled_build());
     let status = answer.ok();
     let state = status.as_ref().and_then(|status| status["state"].as_str());
     if let Some(tray) = app.tray_by_id(TRAY) {
@@ -100,6 +101,11 @@ fn launch(command: &mut Command) -> Result<(), String> {
 fn command_line_tool() -> Result<PathBuf, String> {
     let application = std::env::current_exe().map_err(|error| error.to_string())?;
     Ok(application.with_file_name(format!("uniman{}", std::env::consts::EXE_SUFFIX)))
+}
+
+fn bundled_build() -> Option<&'static str> {
+    static BUILD: OnceLock<Option<String>> = OnceLock::new();
+    BUILD.get_or_init(|| uniman::fingerprint(&command_line_tool().ok()?)).as_deref()
 }
 
 fn session() -> Option<PathBuf> {

@@ -13,6 +13,26 @@ final class TunnelStatusTests: XCTestCase {
         XCTAssertEqual(status.ipv6Address, "fd00::2")
         XCTAssertEqual(status.receivedBytes, 5_000_000_000)
         XCTAssertNil(status.lastError)
+        XCTAssertNil(status.build)
+    }
+
+    func testServiceFromAnotherBuildIsOutdated() throws {
+        let status = { (build: String?) in
+            try TunnelStatus.decode(Data(#"{"version":"0.1.4","state":"stopped","mtu":0,"received_bytes":0,"sent_bytes":0,"build":\#(build.map { "\"\($0)\"" } ?? "null")}"#.utf8))
+        }
+        XCTAssertEqual(TunnelModel.service(for: try status("ab"), version: "0.1.4", build: "ab"), .ready)
+        XCTAssertEqual(TunnelModel.service(for: try status("cd"), version: "0.1.4", build: "ab"), .outdated)
+        XCTAssertEqual(TunnelModel.service(for: try status(nil), version: "0.1.4", build: "ab"), .outdated)
+        XCTAssertEqual(TunnelModel.service(for: try status("ab"), version: "0.1.5", build: "ab"), .outdated)
+        XCTAssertEqual(TunnelModel.service(for: try status(nil), version: "0.1.4", build: nil), .ready)
+    }
+
+    func testFingerprintMatchesTheServiceFormat() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("uniman-fingerprint-\(getpid())")
+        try Data("uniman".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        XCTAssertEqual(TunnelModel.fingerprint(of: file), "8f48a67faaabb18d7ebcec54bec85c3b")
+        XCTAssertNil(TunnelModel.fingerprint(of: file.appendingPathComponent("missing")))
     }
 
     func testOnlyRestingStatesAreInactive() {

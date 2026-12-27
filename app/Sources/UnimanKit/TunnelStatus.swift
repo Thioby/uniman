@@ -16,6 +16,8 @@ public struct TunnelStatus: Decodable, Equatable {
     public let receivedBytes: UInt64
     public let sentBytes: UInt64
     public let lastError: String?
+    /// Fingerprint of the service binary; older services don't report one.
+    public var build: String? = nil
 
     public static func decode(_ data: Data) throws -> TunnelStatus {
         let decoder = JSONDecoder()
