@@ -150,4 +150,22 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(german.localizedString(forKey: "Connect", value: nil, table: nil), "Verbinden")
         XCTAssertEqual(String(format: german.localizedString(forKey: "%lld min ago", value: nil, table: nil), 5), "vor 5 min")
     }
+
+    func testPrefersTheBundleInTheAppResources() throws {
+        let appResources = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: appResources, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: appResources) }
+        let copy = appResources.appendingPathComponent("UnimanApp_UnimanKit.bundle")
+        try FileManager.default.copyItem(at: Bundle.module.bundleURL, to: copy)
+
+        let bundle = resourceBundle(in: appResources)
+        XCTAssertEqual(bundle.bundleURL.resolvingSymlinksInPath(), copy.resolvingSymlinksInPath())
+        XCTAssertNotNil(bundle.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: "de"))
+    }
+
+    func testFallsBackToTheModuleBundle() {
+        let empty = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        XCTAssertEqual(resourceBundle(in: empty).bundleURL, Bundle.module.bundleURL)
+        XCTAssertEqual(resourceBundle(in: nil).bundleURL, Bundle.module.bundleURL)
+    }
 }
