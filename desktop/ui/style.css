@@ -36,8 +36,9 @@ h1 { font-size: 15px; line-height: 1.25; }
 #title { color: var(--secondary); font-size: 13px; }
 section, form { display: grid; gap: 10px; }
 #selection { display: grid; gap: 4px; }
-#selection input + label { margin-top: 6px; }
+#selection :is(input, .hint) + label { margin-top: 6px; }
 .caption { color: var(--secondary); font-size: 12px; }
+.hint { font-size: 11px; }
 
 #shield { width: 30px; height: 30px; color: var(--secondary); }
 #shield .outline { fill: none; stroke: currentColor; stroke-width: 1.6; }

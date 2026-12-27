@@ -11,6 +11,7 @@
 "Selected Networks" = "Wybrane sieci";
 "All Traffic" = "Cały ruch";
 "Networks" = "Sieci";
+"Separate several networks with commas" = "Kilka sieci oddziel przecinkami";
 "DNS Domains (Optional)" = "Domeny DNS (opcjonalnie)";
 "Connect" = "Połącz";
 "Address" = "Adres";

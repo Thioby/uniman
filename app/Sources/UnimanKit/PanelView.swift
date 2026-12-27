@@ -90,7 +90,8 @@ public struct PanelView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             if !routesEverything {
-                field(localized("Networks"), "192.168.1.0/24", $networks)
+                field(localized("Networks"), "192.168.1.0/24, fd00::/64", $networks,
+                      hint: localized("Separate several networks with commas"))
                 field(localized("DNS Domains (Optional)"), "home.arpa", $domains)
             }
             primaryButton(localized("Connect")) { model.connect(preferences) }.disabled(!preferences.isComplete)
@@ -98,10 +99,13 @@ public struct PanelView: View {
         }
     }
 
-    private func field(_ title: String, _ prompt: String, _ text: Binding<String>) -> some View {
+    private func field(_ title: String, _ prompt: String, _ text: Binding<String>, hint: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             TextField(prompt, text: text).textFieldStyle(.roundedBorder)
+            if let hint {
+                Text(hint).font(.caption2).foregroundStyle(.secondary)
+            }
         }
     }
 
