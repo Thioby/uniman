@@ -380,7 +380,16 @@ fn keeps_ipv6_outside_a_full_tunnel_without_an_ipv6_address() {
 
 #[test]
 fn announces_a_public_address_for_each_family() {
-    let Some(port) = dual_stack_stun_server() else { return };
+    assert_reflex_for_each_family(0);
+}
+
+#[test]
+fn retries_ipv4_after_ipv6_answered() {
+    assert_reflex_for_each_family(1);
+}
+
+fn assert_reflex_for_each_family(lost_ipv4: usize) {
+    let Some(port) = dual_stack_stun_server(lost_ipv4) else { return };
     let relays = Relays {
         remembered: None,
         current: Some(json!([{"urls": [format!("stun:localhost:{port}")]}])),

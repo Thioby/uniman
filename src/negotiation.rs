@@ -193,7 +193,7 @@ fn negotiate_through(
     Ok(Link { sockets, endpoint, candidates, responder, private_key, console_key, response })
 }
 
-/// Asks the STUN server over each address family both sides have. Once one family answers, the others get a short grace period.
+/// Asks the STUN server over each address family both sides have. IPv4 gets every attempt; once it answers, IPv6 only gets a short grace period.
 fn discover_reflexes(sockets: &Sockets, server: &str, stop: &AtomicBool) -> io::Result<Vec<SocketAddr>> {
     let servers = resolve(server)?;
     let server_for = |is_ipv4: bool| servers.iter().copied().find(|server| server.is_ipv4() == is_ipv4);
@@ -231,7 +231,9 @@ fn discover_reflexes(sockets: &Sockets, server: &str, stop: &AtomicBool) -> io::
                     if let Some(reflex) = reflex {
                         pending.swap_remove(index);
                         found.push(reflex);
-                        grace_ends.get_or_insert_with(|| Instant::now() + REFLEX_GRACE);
+                        if from.is_ipv4() {
+                            grace_ends.get_or_insert_with(|| Instant::now() + REFLEX_GRACE);
+                        }
                     }
                 }
             }

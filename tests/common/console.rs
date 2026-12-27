@@ -22,27 +22,32 @@ pub struct ConsoleState {
 pub fn stun_server() -> SocketAddr {
     let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
     let address = socket.local_addr().unwrap();
-    std::thread::spawn(move || reflect_addresses(socket));
+    std::thread::spawn(move || reflect_addresses(socket, 0));
     address
 }
 
-/// Answers on 127.0.0.1 and ::1 with the same port, or returns None where the loopback has no IPv6.
-pub fn dual_stack_stun_server() -> Option<u16> {
+/// Answers on 127.0.0.1 and ::1 with the same port, ignoring the first `lost_ipv4` requests over IPv4.
+/// Returns None where the loopback has no IPv6.
+pub fn dual_stack_stun_server(lost_ipv4: usize) -> Option<u16> {
     for _ in 0..20 {
         let ipv4 = UdpSocket::bind("127.0.0.1:0").unwrap();
         let port = ipv4.local_addr().unwrap().port();
         if let Ok(ipv6) = UdpSocket::bind(("::1", port)) {
-            std::thread::spawn(move || reflect_addresses(ipv4));
-            std::thread::spawn(move || reflect_addresses(ipv6));
+            std::thread::spawn(move || reflect_addresses(ipv4, lost_ipv4));
+            std::thread::spawn(move || reflect_addresses(ipv6, 0));
             return Some(port);
         }
     }
     None
 }
 
-fn reflect_addresses(socket: UdpSocket) {
+fn reflect_addresses(socket: UdpSocket, mut lost: usize) {
     let mut buffer = [0; 1500];
     while let Ok((length, from)) = socket.recv_from(&mut buffer) {
+        if lost > 0 {
+            lost -= 1;
+            continue;
+        }
         let mut reply = buffer[..length].to_vec();
         let (family, mut address) = match from.ip() {
             std::net::IpAddr::V4(ip) => (1, ip.octets().to_vec()),
