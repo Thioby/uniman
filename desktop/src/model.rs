@@ -31,20 +31,18 @@ pub struct Preferences {
 }
 
 impl Preferences {
-    pub fn arguments(&self) -> Result<Vec<String>, String> {
+    /// The arguments for `uniman up`, or nothing when no network was chosen.
+    pub fn arguments(&self) -> Option<Vec<String>> {
         let mut arguments = vec!["up".to_owned()];
         if self.routes_everything {
-            return Ok(arguments);
+            return Some(arguments);
         }
         for (option, text) in [("--route", &self.networks), ("--dns", &self.domains)] {
             for item in items(text) {
                 arguments.extend([option.to_owned(), item.to_owned()]);
             }
         }
-        if items(&self.networks).next().is_none() {
-            return Err("Podaj co najmniej jedną sieć".into());
-        }
-        Ok(arguments)
+        items(&self.networks).next().map(|_| arguments)
     }
 }
 
@@ -52,10 +50,9 @@ fn items(text: &str) -> impl Iterator<Item = &str> {
     text.split(|character: char| character == ',' || character.is_whitespace()).filter(|item| !item.is_empty())
 }
 
-pub fn last_line(output: &[u8]) -> String {
+pub fn last_line(output: &[u8]) -> Option<String> {
     let output = String::from_utf8_lossy(output);
-    let last = output.lines().rfind(|line| !line.trim().is_empty());
-    last.unwrap_or("Polecenie nie powiodło się").to_owned()
+    output.lines().rfind(|line| !line.trim().is_empty()).map(str::to_owned)
 }
 
 #[cfg(test)]
@@ -82,7 +79,7 @@ mod tests {
 
     #[test]
     fn empty_selection_never_turns_into_full_routing() {
-        assert!(preferences(false, " , ", "").arguments().is_err());
+        assert!(preferences(false, " , ", "").arguments().is_none());
     }
 
     #[test]
@@ -97,7 +94,8 @@ mod tests {
 
     #[test]
     fn reports_only_the_last_line_of_errors() {
-        assert_eq!(last_line(b"uniman: waiting for the console...\nuniman: access refused\n\n"), "uniman: access refused");
-        assert_eq!(last_line(b""), "Polecenie nie powiodło się");
+        let error = last_line(b"uniman: waiting for the console...\nuniman: access refused\n\n");
+        assert_eq!(error.as_deref(), Some("uniman: access refused"));
+        assert_eq!(last_line(b" \n"), None);
     }
 }

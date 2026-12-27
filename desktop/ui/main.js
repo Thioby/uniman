@@ -1,15 +1,12 @@
 const { invoke } = window.__TAURI__.core;
 const element = (id) => document.getElementById(id);
 
-const titles = {
-  connected: "Połączono",
-  negotiating: "Szukam konsoli…",
-  handshaking: "Zestawiam tunel…",
-  recovering: "Odzyskuję połączenie…",
-  waiting: "Ponowię za chwilę…",
-  failed: "Nie udało się połączyć",
-  stopped: "Rozłączono",
-};
+const { language, text } = await invoke("translation");
+document.documentElement.lang = language;
+for (const node of document.querySelectorAll("[data-text]")) node.textContent = text[node.dataset.text];
+for (const node of document.querySelectorAll("[data-label]")) node.setAttribute("aria-label", text[node.dataset.label]);
+
+const states = ["connected", "negotiating", "handshaking", "recovering", "waiting", "failed", "stopped"];
 
 let snapshot = null;
 let problem = null;
@@ -24,7 +21,7 @@ function size(bytes) {
   const power = bytes < 1 ? 0 : Math.min(Math.floor(Math.log2(bytes) / 10), units.length - 1);
   const value = bytes / 1024 ** power;
   const digits = power === 0 || value >= 100 ? 0 : value >= 10 ? 1 : 2;
-  return `${value.toLocaleString("pl", { maximumFractionDigits: digits })} ${units[power]}`;
+  return `${value.toLocaleString(language, { maximumFractionDigits: digits })} ${units[power]}`;
 }
 
 function show(id, isVisible) {
@@ -40,15 +37,13 @@ function render() {
   const hasTunnel = state === "connected" || state === "recovering";
 
   document.body.dataset.look = ["connected", "failed"].includes(state) ? state : isActive ? "busy" : "idle";
-  element("title").textContent = titles[state] ?? "Usługa nie działa";
+  element("title").textContent = text[states.includes(state) ? state : "not_running"];
   show("spinner", isBusy);
 
   show("install", service === "missing" || service === "outdated");
   const isOutdated = service === "outdated";
-  element("install-text").textContent = isOutdated
-    ? "Usługa jest w innej wersji niż aplikacja."
-    : "Usługa w tle tworzy tunel. Instaluje się ją raz, hasłem administratora.";
-  element("install-button").textContent = isOutdated ? "Zaktualizuj usługę" : "Zainstaluj usługę";
+  element("install-text").textContent = text[isOutdated ? "outdated_text" : "install_text"];
+  element("install-button").textContent = text[isOutdated ? "update" : "install"];
   show("forbidden", service === "forbidden");
   show("pairing", isReady && !isPaired && !isActive);
   show("choice", isReady && isPaired && !isActive);
